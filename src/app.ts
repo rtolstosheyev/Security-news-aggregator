@@ -79,6 +79,13 @@ const server = Bun.serve({
             return Response.json(summaries.snapshot(), { headers: { "Cache-Control": "no-store" } });
         }
 
+        if (path === "/bootstrap.min.css") {
+            return new Response(Bun.file("node_modules/bootstrap/dist/css/bootstrap.min.css"));
+        }
+        if (path === "/write-excel-file.min.js") {
+            return new Response(Bun.file("node_modules/write-excel-file/bundle/write-excel-file.min.js"));
+        }
+
         // Static files from /src/resources/*
         try {
             const safePath = path.replace(/\.\./g, "");

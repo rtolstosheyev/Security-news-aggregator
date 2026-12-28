@@ -22,6 +22,8 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
             switch (url.pathname) {
                 case "/": return route.fulfill({ contentType: "text/html", body: html });
                 case "/script.js": return route.fulfill({ path: "src/resources/script.js" });
+                case "/bootstrap.min.css": return route.fulfill({ path: "node_modules/bootstrap/dist/css/bootstrap.min.css" });
+                case "/write-excel-file.min.js": return route.fulfill({ path: "node_modules/write-excel-file/bundle/write-excel-file.min.js" });
                 case "/api/top":
                     rankings++;
                     return route.fulfill({ json: ranked });
@@ -56,6 +58,12 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
         expect(requested).toEqual(["6"]);
         expect(await rows()).toEqual(ranked);
         expect(rankings).toBe(1);
+        const download = page.waitForEvent("download", { timeout: 5000 });
+        await page.click("#exportExcel");
+        const workbook = await download;
+        expect(workbook.suggestedFilename()).toBe("Security_News.xlsx");
+        expect(await workbook.failure()).toBeNull();
+        expect((await Bun.file(await workbook.path()).bytes()).slice(0, 2)).toEqual(new Uint8Array([80, 75]));
         await page.click("#resetFilter");
         expect(await rows()).toEqual(news.map(article => article.id));
         expect(await page.isDisabled("#resetFilter")).toBe(true);
