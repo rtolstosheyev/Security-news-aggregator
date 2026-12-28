@@ -9,7 +9,9 @@ export class ConfigProvider {
     constructor(private readonly schema: typeof yamlSchema, private readonly buffer: string) { }
 
     get CONFIG() {
-        return this.schema.parse(parse(this.buffer));
+        const config = this.schema.parse(parse(this.buffer));
+        config.ai_model = process.env.GROQ_MODEL?.trim() || config.ai_model;
+        return config;
     }
 
     get TOPICS_JOINED() {

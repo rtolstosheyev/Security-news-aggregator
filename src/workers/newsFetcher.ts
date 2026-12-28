@@ -33,16 +33,24 @@ export async function processor() {
 
     const datedNews = await dated_merge(oldNews, news, oldestDate, latestDate);
 
-    await newsService.setNews(datedNews);
+    if (!datedNews.length) return;
 
-    if (datedNews.length > 0) {
-        await newsService.setNews(await newsService.getRelevantNews(
-            TOPICS_EXCLUDED,
-            TOPICS_JOINED,
-            CONFIG.max_articles,
-            CONFIG.ai_model
-        ));
+    // Keep the last published feed intact until ranking succeeds.
+    const candidates = datedNews.sort((a, b) => b.published.getTime() - a.published.getTime());
+    let selected: News[];
+    try {
+        selected = await newsService.getRelevantNews(
+            candidates, TOPICS_EXCLUDED, TOPICS_JOINED, CONFIG.max_articles, CONFIG.ai_model
+        );
+        if (!selected.length) throw new Error("Empty ranking");
+    } catch (error) {
+        const status = (error as { statusCode?: number })?.statusCode;
+        console.warn("Ranking unavailable", CONFIG.ai_model, status ?? "no results",
+            oldNews.length ? "keeping cached feed" : "using recent articles");
+        if (oldNews.length) return;
+        selected = candidates.slice(0, CONFIG.max_articles);
     }
+    await newsService.setNews(selected);
 
 }
 

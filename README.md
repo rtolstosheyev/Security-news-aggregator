@@ -34,7 +34,7 @@ The aggregator is configured using a `config.yml` file and environment variables
 | **`data_period.range.endDate`**   | `string (YYYY-MM-DD)` | ❌ No | *None*         | End date for custom range. |
 | **`exclude_topics`**      | `array<string>`        | ❌ No     | `[]`                                   | Topics to exclude from results. |
 | **`max_articles`**        | `integer`              | ❌ No     | `20`                                   | Max number of articles per run. |
-| **`ai_model`**            | `string`               | ❌ No     | `"deepseek-r1-distill-llama-70b"`     | AI model used for filtering. |
+| **`ai_model`**            | `string`               | ❌ No     | `"qwen/qwen3.8-27b"`     | Groq model for ranking and summaries. Set `GROQ_MODEL` to override it at runtime. |
 | **`refresh_rate_minutes`**| `integer`              | ❌ No     | `60`                                   | Interval between fetches (minutes). |
 | **`email_notifications`** | `object`               | ❌ No     | `enabled: false`                       | Email notification settings. |
 
