@@ -87,7 +87,7 @@ try {
         },
     });
     await page.click("#theme");
-    await page.setViewportSize({ width: 390, height: 970 });
+    await page.setViewportSize({ width: 390, height: 1020 });
     await page.screenshot({ path: "docs/screenshots/mobile-dark.png", fullPage: false });
 } finally {
     await browser.close();

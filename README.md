@@ -55,11 +55,11 @@ For a weekly review, start with the checked-in previous-week window. Use **AI To
 
 Enter **2** under **Show latest**, select **Apply**, then choose **Show Summaries** if the column is hidden.
 
-![Two selected articles with Issue, Impact and Action bullets next to each headline](docs/screenshots/article-summaries.png)
+![Two articles with labeled summary rows beside each headline](docs/screenshots/article-summaries.png)
 
 *The toolbar now shows **Hide Summaries**. Exporting at this point downloads only these two rows. The screenshots use synthetic articles and example summaries.*
 
-A summary leads with **Issue** and adds **Impact** and **Action** when supported by the article. An empty field may mean the source supplied no recommendation. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
+Read **Issue** (blue) for the problem, **Impact** (amber) for the consequences and **Action** (green) for a reported fix. The colors identify the type of information, not severity. Impact and Action appear only when supported by the article. Excel retains the original bullet text. An empty field may mean the source supplied no recommendation. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
 
 ### Mobile and keyboard navigation
 
@@ -70,7 +70,7 @@ Use **Tab** to reach **Skip to articles** at the top of the page, then press **E
 <details>
 <summary>Preview the mobile feed in dark mode</summary>
 
-<img src="docs/screenshots/mobile-dark.png" width="320" alt="Mobile dark theme with two selected security stories, keyword tags and AI summary bullets">
+<img src="docs/screenshots/mobile-dark.png" width="320" alt="Mobile dark theme with two selected security stories, keyword tags and labeled AI summaries">
 
 </details>
 

@@ -11,13 +11,14 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
     try {
         const context = await browser.newContext({ colorScheme: "light" });
         const page = await context.newPage();
+        const example = "• Issue — Unsafe <markup>\n• Impact — Access lost\n• Action — Apply patch";
         const news = Array.from({ length: 7 }, (_, index) => ({
             id: String(index),
             title: `Article ${index}`,
             keywords: ["Email", "Patch"],
             url: `https://example.org/${index}`,
             published: new Date(),
-            summary: index === 4 ? "Already summarized" : undefined,
+            summary: index === 4 ? example : undefined,
         }));
         const template = await Bun.file("src/resources/index.html").text();
         const html = template.replace("<!--entry-->", NewsComponent({ news }).join(""));
@@ -52,7 +53,10 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
                                 id,
                                 id === "6" && !requested.includes(id)
                                     ? { status: "failed" }
-                                    : { status: "ready", summary: `Summary ${id}` },
+                                    : {
+                                          status: "ready",
+                                          summary: ["4", "6"].includes(id) ? example : `Summary ${id}`,
+                                      },
                             ]),
                         ),
                     });
@@ -62,6 +66,7 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
         });
         await page.goto("http://feed.test/");
         await page.locator("#retrySummaries").waitFor();
+        expect(await page.locator("tbody dt").count()).toBe(3);
         for (const width of [1280, 375]) {
             await page.setViewportSize({ width, height: 820 });
             for (const dark of [false, true]) {
@@ -87,9 +92,9 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
         await page.locator("#retrySummaries").waitFor();
         expect(await page.innerText("#summaryProgress")).toContain("Summaries ready: 6/7");
         await page.click("#toggleSummaries");
-        expect(await page.locator("tbody td:nth-child(3):visible").count()).toBe(0);
+        expect(await page.locator("tbody .summary:visible").count()).toBe(0);
         await page.click("#toggleSummaries");
-        expect(await page.locator("tbody td:nth-child(3):visible").count()).toBe(7);
+        expect(await page.locator("tbody .summary:visible").count()).toBe(7);
         expect(await page.isDisabled("#resetFilter")).toBe(true);
         await page.fill("#newsCount", "2");
         await page.locator("#applyFilter").press("Enter");
@@ -102,6 +107,12 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
         await page.locator("#retrySummaries").press("Enter");
         await page.locator("#retrySummaries").waitFor({ state: "hidden" });
         expect(requested).toEqual(["6"]);
+        expect(await page.locator("tbody tr:first-child dt").allTextContents()).toEqual([
+            "Issue",
+            "Impact",
+            "Action",
+        ]);
+        expect(await page.locator("tbody tr:first-child dd").first().innerText()).toBe("Unsafe <markup>");
         expect(await rows()).toEqual(ranked);
         expect(rankings).toBe(1);
         await page.click("#toggleSummaries");
@@ -129,7 +140,7 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
             ranked.map((id, i) => [
                 `Article ${id}`,
                 "Email, Patch",
-                `Summary ${id}`,
+                ["4", "6"].includes(id) ? example : `Summary ${id}`,
                 dates[i],
                 `https://example.org/${id}`,
             ]),

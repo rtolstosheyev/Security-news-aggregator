@@ -38,8 +38,47 @@ theme.onclick = () => {
 };
 const table = byId("newsTable", HTMLTableElement);
 const body = required(table.tBodies[0]);
-const summaryHeader = required(table.tHead?.rows[0]?.cells[2]);
+const summaryHeader = required(table.tHead?.rows[0]?.cells[1]);
 const articles = [...body.rows];
+const symbols = {
+    Issue: "M10 2a8 8 0 1 0 0 16 8 8 0 1 0 0-16M10 6v5m0 3v.1",
+    Impact: "M2 10h4l3-7 3 14 3-7h3",
+    Action: "M3 10l5 5 9-10",
+};
+function showSummary(cell: HTMLTableCellElement, text: string) {
+    if (!text.trim() || cell.dataset.summary === text) return;
+    cell.dataset.summary = text;
+    delete cell.dataset.status;
+    const lines = text
+        .trim()
+        .split("\n")
+        .map((line) => /^• (Issue|Impact|Action) — (.+)$/.exec(line));
+    const list = document.createElement("dl");
+    for (const match of lines) {
+        if (!match?.[1] || !match[2]) {
+            cell.textContent = text;
+            return;
+        }
+        const name = match[1] as keyof typeof symbols;
+        const term = document.createElement("dt");
+        const value = document.createElement("dd");
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const path = document.createElementNS(icon.namespaceURI, "path");
+        icon.setAttribute("viewBox", "0 0 20 20");
+        icon.setAttribute("aria-hidden", "true");
+        path.setAttribute("d", symbols[name]);
+        icon.append(path);
+        term.className = name.toLowerCase();
+        term.append(icon, name);
+        value.textContent = match[2];
+        list.append(term, value);
+    }
+    cell.replaceChildren(list);
+}
+for (const row of articles) {
+    const cell = required(row.cells[1]);
+    showSummary(cell, cell.textContent);
+}
 const byArticle = new Map(articles.map((row) => [articleId(row), row]));
 const input = byId("newsCount", HTMLInputElement);
 const reset = byId("resetFilter", HTMLButtonElement);
@@ -76,7 +115,7 @@ function renderSummaries() {
     summaryHeader.hidden = !visible;
     let ready = 0;
     for (const row of selected) {
-        const cell = required(row.cells[2]);
+        const cell = required(row.cells[1]);
         cell.hidden = !visible;
         if (cell.textContent.trim()) ready++;
     }
@@ -125,8 +164,8 @@ async function updateSummaries(ids?: string[]) {
         states = await response.json();
         for (const row of articles) {
             const state = states[articleId(row)];
-            const cell = required(row.cells[2]);
-            if (state?.summary) cell.textContent = state.summary;
+            const cell = required(row.cells[1]);
+            if (state?.summary) showSummary(cell, state.summary);
             if (cell.textContent.trim()) continue;
             if (!state && refreshing) {
                 pending = true;
@@ -193,7 +232,7 @@ async function waitForFeed() {
 }
 
 if (!articles.length) waitForFeed();
-else if (articles.some((row) => !required(row.cells[2]).textContent.trim())) updateSummaries();
+else if (articles.some((row) => !required(row.cells[1]).textContent.trim())) updateSummaries();
 
 function clearQuery() {
     if (location.search) history.replaceState(null, "", location.pathname);
@@ -256,8 +295,8 @@ excel.onclick = async () => {
     for (const { cells } of selected) {
         data.push([
             required(cells[0]?.querySelector(".title")).textContent.trim(),
-            [...required(cells[1]).children].map((el) => el.textContent).join(", "),
-            required(cells[2]).textContent.trim(),
+            [...required(cells[0]).querySelectorAll(".tag")].map((el) => el.textContent).join(", "),
+            required(cells[1]).dataset.summary ?? "",
             required(cells[0]?.querySelector("time")).textContent.trim(),
             required(cells[0]?.querySelector("a")?.getAttribute("href")),
         ]);
