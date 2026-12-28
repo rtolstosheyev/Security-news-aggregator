@@ -30,6 +30,10 @@ Open [the feed](http://localhost:3000/) after the first refresh. [Health](http:/
 
 ## Prepare a briefing
 
+![Latest articles in date order with keywords, source links and the summary column hidden](docs/screenshots/latest-feed.png)
+
+*The first seven rows of a 20-article test feed. The counter shows 19 summaries ready. Hiding the column leaves generation running.*
+
 For a weekly review, start with the checked-in previous-week window. Use **AI Top 5** to identify five items for discussion. Review the links and impact claims, then export once the summary counter has finished.
 
 | Control | What changes |
@@ -41,6 +45,14 @@ For a weekly review, start with the checked-in previous-week window. Use **AI To
 | Retry Summaries | Appears for failed articles in the selection and retries those IDs only. |
 | Export to Excel | Downloads `Security_News.xlsx` in the displayed order. Includes title, keywords, available summary, date and URL, even when the summary column is hidden. |
 | Open | Opens the publisher's article for verification. |
+
+### Read the summaries
+
+Enter **2** under **Show latest**, select **Apply**, then choose **Show Summaries** if the column is hidden.
+
+![Two selected articles with Issue, Impact and Action bullets next to each headline](docs/screenshots/article-summaries.png)
+
+*The toolbar now shows **Hide Summaries**. Exporting at this point downloads only these two rows. The screenshots use test data and AI-generated text.*
 
 A summary leads with **Issue** and adds **Impact** and **Action** when supported by the article. An empty field may mean the source supplied no recommendation. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
 
