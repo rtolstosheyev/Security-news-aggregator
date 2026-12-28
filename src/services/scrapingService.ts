@@ -4,18 +4,7 @@ import LLMScraper from "llm-scraper";
 import { groq } from "@ai-sdk/groq";
 import { CONFIG } from "./../configs/configProvider.ts";
 import { type News } from "../dao/db";
-import { z } from "zod";
-
-const summarySchema = z.object({
-    top: z
-        .array(
-            z.object({
-                blurb: z.string().describe("Blurb of the story"),
-            })
-        )
-        .length(1)
-        .describe("Summary of the article"),
-});
+import { formatSummary, summarySchema } from "./summaryFormat";
 
 export async function enrichNewsWithSummaries(newsItems: News[]): Promise<News[]> {
     const browser = await chromium.launch({ headless: true, channel: process.env.CHROMIUM_CHANNEL });
@@ -42,12 +31,17 @@ export async function enrichNewsWithSummaries(newsItems: News[]): Promise<News[]
             const { data } = await scraper.run(page, summarySchema, {
                 format: "text",
                 maxTokens: 384,
-                prompt: "Give me a 3-sentence summary (blurb) of the following article.",
+                prompt: `Summarize only the main article for quick security triage. Use plain English.
+Write one short phrase per field, at most 14 words and 140 characters each.
+Lead with the affected product or organization. Keep relevant CVE IDs and fixed versions.
+Distinguish possible impact from confirmed incidents. Never invent details or generic advice.
+Use empty strings for missing facts. If no article is accessible, leave all fields empty.
+Do not include labels, bullets or repeated information.`,
             });
 
             enrichedNews.push({
                 ...item,
-                summary: data.top[0].blurb,
+                summary: formatSummary(data),
             });
 
             await page.close();

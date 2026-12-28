@@ -29,11 +29,17 @@ function display(rows, isRanked = false) {
     ranked = isRanked;
     body.replaceChildren(...rows);
     input.value = rows.length || "";
-    const showSummary = rows.some(row => row.cells[2].textContent.trim());
+    const ready = rows.filter(row => row.cells[2].textContent.trim()).length;
+    const showSummary = ready > 0;
     table.tHead.rows[0].cells[2].hidden = !showSummary;
-    for (const row of rows) row.cells[2].hidden = !showSummary;
+    for (const row of rows) {
+        row.cells[2].hidden = !showSummary;
+        row.cells[2].dataset.status = "Not generated yet";
+    }
     byId("counter").textContent = `Showing ${rows.length} of ${articles.length} articles${ranked ? " · AI ranking" : ""}`;
-    message.textContent = "";
+    message.textContent = ready < rows.length
+        ? `Summaries ready: ${ready}/${rows.length}. Click Generate Summaries for the rest.`
+        : "";
     controls();
 }
 
@@ -88,18 +94,21 @@ summarize.onclick = async () => {
     const { signal } = operation;
     controls();
     const missing = selected.filter(row => !row.cells[2].textContent.trim());
+    table.tHead.rows[0].cells[2].hidden = false;
+    for (const row of selected) row.cells[2].hidden = false;
+    for (const row of missing) row.cells[2].dataset.status = "Queued";
     let failed = 0;
     for (const [index, row] of missing.entries()) {
+        row.cells[2].dataset.status = "Generating…";
         message.textContent = `Generating summary ${index + 1} of ${missing.length}…`;
         try {
             const summary = await request("/api/summary?id=" + encodeURIComponent(row.dataset.id), signal);
             if (signal.aborted) return;
             if (!summary) throw new Error("No summary");
-            table.tHead.rows[0].cells[2].hidden = false;
-            for (const article of selected) article.cells[2].hidden = false;
             row.cells[2].textContent = summary;
         } catch {
             if (signal.aborted) return;
+            row.cells[2].dataset.status = "Unavailable — retry";
             failed++;
         }
     }
@@ -124,6 +133,7 @@ excel.onclick = () => {
         ]);
     }
     const sheet = XLSX.utils.aoa_to_sheet(data);
+    sheet["!rows"] = data.map(row => ({ hpt: 16 * row[2].split("\n").length + 4 }));
     sheet["!cols"] = [65, 40, 85, 24, 55].map(wch => ({ wch }));
     const book = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book, sheet, "Security News");

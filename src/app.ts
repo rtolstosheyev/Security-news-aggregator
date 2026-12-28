@@ -8,7 +8,7 @@ const summaries = new Map<string, Promise<string | undefined>>();
 const entry = await Bun.file('src/resources/index.html').text();
 const [part1, part2] = entry.split("<!--entry-->");
 
-await processor();
+if (process.env.USE_CACHED_FEED !== "1" || !(await getNews()).length) await processor();
 setInterval(processor, 1000 * 60 * REFRESH_RATE_MINUTES);
 setInterval(fetchSummary, 1000 * 60 * REFRESH_RATE_MINUTES);
 

@@ -27,7 +27,7 @@ export function NewsComponent({ news }: NewsProps, isSummary: boolean) {
           )
           .join(" ")}
           </td>
-          <td class="word-break" ${!isSummary ? "hidden" : ""} >${Bun.escapeHTML(item.summary || "")}</td>
+          <td class="word-break" style="white-space:pre-line;min-width:18em" ${!isSummary ? "hidden" : ""} >${Bun.escapeHTML(item.summary || "")}</td>
           <td class="word-break">
             <div class="p-2 bg-light border rounded text-center">
               <small class="text-muted">${formattedDate}</small>

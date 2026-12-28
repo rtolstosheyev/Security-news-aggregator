@@ -34,6 +34,8 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
         await page.goto("http://feed.test/");
         const rows = () => page.locator("tbody tr").evaluateAll(nodes =>
             nodes.map(node => node.getAttribute("data-id")));
+        expect(await page.innerText("#status")).toContain("Summaries ready: 1/7");
+        expect(await page.locator("tbody tr").first().locator("td").nth(2).getAttribute("data-status")).toBe("Not generated yet");
         expect(await page.isDisabled("#resetFilter")).toBe(true);
         await page.fill("#newsCount", "2");
         await page.click("#applyFilter");
