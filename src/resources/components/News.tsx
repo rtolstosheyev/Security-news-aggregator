@@ -17,17 +17,17 @@ export function NewsComponent({ news }: NewsProps, isSummary: boolean) {
       });
 
       return `
-        <tr>
-          <td class="text-break">${item.title}</td>
+        <tr data-id="${Bun.escapeHTML(item.id)}">
+          <td class="text-break">${Bun.escapeHTML(item.title)}</td>
           <td class="word-break">
             ${item.keywords
           .map(
             (keyword) =>
-              `<span class="badge rounded-pill bg-warning text-dark me-1">${keyword}</span>`
+              `<span class="badge rounded-pill bg-warning text-dark me-1">${Bun.escapeHTML(keyword)}</span>`
           )
           .join(" ")}
           </td>
-          <td class="word-break" ${!isSummary ? "hidden" : ""} >${item.summary}</td>
+          <td class="word-break" style="white-space:pre-line;min-width:18em" ${!isSummary ? "hidden" : ""} >${Bun.escapeHTML(item.summary || "")}</td>
           <td class="word-break">
             <div class="p-2 bg-light border rounded text-center">
               <small class="text-muted">${formattedDate}</small>
@@ -35,7 +35,7 @@ export function NewsComponent({ news }: NewsProps, isSummary: boolean) {
           </td>
           <td class="word-break">
             <a
-              href="${item.url}"
+              href="${Bun.escapeHTML(item.url)}"
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn-sm btn-primary"
@@ -43,7 +43,7 @@ export function NewsComponent({ news }: NewsProps, isSummary: boolean) {
               Open
             </a>
           </td>
-          <td hidden>${item.url}</td>
+          <td hidden>${Bun.escapeHTML(item.url)}</td>
         </tr>
       `;
     });

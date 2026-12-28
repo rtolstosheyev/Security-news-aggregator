@@ -5,12 +5,13 @@ import { z } from "zod";
 
 export async function complete(newsItems: News[], topicsJoined: string, excludeTopicsJoined: string, newsItemLimit: number, aiModel: string, templatePrompt: ((arg0: string, arg1: string, arg2: string, arg3: number) => string) ): Promise<News[]> {
     const formattedNews = newsItems
-        .map((item) => `ID:${item.id}; Title: ${item.title}`)
+        .map((item, index) => `ID:${index}; Title: ${item.title}`)
         .join("\n\n");
 
     const { object } = await generateObject({
         model: groq(aiModel),
         maxRetries: 3,
+        maxTokens: 900,
         schema: z.object({
             answers: z.array(
                 z.object({
@@ -21,19 +22,13 @@ export async function complete(newsItems: News[], topicsJoined: string, excludeT
         }),
         prompt: templatePrompt(formattedNews, topicsJoined, excludeTopicsJoined, newsItemLimit),
     })
-    // Return news items whose IDs are in object.answers
-    return newsItems
-        .filter((item) => object.answers.findIndex((answer) => answer.id === item.id) !== -1)
-        .map((item) => {
-            const answer = object.answers.find((answer) => answer.id === item.id);
-
-            return {
-                ...item,
-                keywords: answer?.keywords || [],
-            }
-        }).map(item => {
-            return {
-                ...item,
-            }
-        });
+    // Short, request-local IDs keep the prompt small. Preserve the model's ranking.
+    const selected = new Map<string, News>();
+    for (const answer of object.answers) {
+        const item = newsItems[Number(answer.id)];
+        if (!item || !answer.id.trim() || selected.has(item.id)) continue;
+        selected.set(item.id, { ...item, keywords: answer.keywords });
+        if (selected.size === newsItemLimit) break;
+    }
+    return [...selected.values()];
 }

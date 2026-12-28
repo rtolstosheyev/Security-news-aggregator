@@ -1,122 +1,176 @@
-const params = new URLSearchParams(window.location.search);
-const count = params.get("count");
-const summary = params.get("summary") === "true";
+const byId = id => document.getElementById(id);
+const table = byId("newsTable");
+const body = table.tBodies[0];
+const articles = [...body.rows];
+const byArticle = new Map(articles.map(row => [row.dataset.id, row]));
+const input = byId("newsCount");
+const reset = byId("resetFilter");
+const topButton = byId("topNews");
+const toggle = byId("toggleSummaries");
+const retry = byId("retrySummaries");
+const progress = byId("summaryProgress");
+let visible = true;
+let states = {};
+let polling = false;
+let timer;
+const excel = byId("exportExcel");
+const message = byId("status");
+let selected = articles;
+let ranked = false;
+let operation;
 
-window.addEventListener("load", () => {
-    const newsCountInput = document.getElementById("newsCount");
-    const getSummaryBtn = document.getElementById("getSummary");
-    const exportExcelBtn = document.getElementById("exportExcel");
-    const applyFilterBtn = document.getElementById("applyFilter");
-    const resetFilterBtn = document.getElementById("resetFilter");
-    const top5Btn = document.getElementById("top5");
+function controls() {
+    const empty = !articles.length;
+    input.disabled = byId("applyFilter").disabled = excel.disabled = empty;
+    reset.disabled = !ranked && selected.length === articles.length;
+    topButton.disabled = empty || ranked || !!operation;
+    toggle.disabled = empty;
+}
 
-    if (count) newsCountInput.value = count;
+function failedIds() {
+    return selected.filter(row => states[row.dataset.id]?.status === "failed")
+        .map(row => row.dataset.id);
+}
 
-    getSummaryBtn.style.display = "none";
-    exportExcelBtn.style.display = "none";
-
-    if (count) {
-        getSummaryBtn.style.display = "inline-block";
-        exportExcelBtn.style.display = "inline-block";
-
-        if (summary) {
-            const table = document.getElementById("newsTable");
-            const summaryHeader = table.querySelector("thead th:nth-child(3)");
-            if (summaryHeader) summaryHeader.hidden = false;
-
-            const rows = table.querySelectorAll("tbody tr");
-            rows.forEach(row => {
-                const cells = row.querySelectorAll("td");
-                if (cells[2]) cells[2].hidden = false;
-            });
-        }
+function renderSummaries() {
+    toggle.textContent = visible ? "Hide Summaries" : "Show Summaries";
+    toggle.setAttribute("aria-expanded", String(visible));
+    table.tHead.rows[0].cells[2].hidden = !visible;
+    let ready = 0;
+    for (const row of selected) {
+        const cell = row.cells[2];
+        cell.hidden = !visible;
+        if (cell.textContent.trim()) ready++;
     }
+    const failed = failedIds().length;
+    retry.hidden = !failed;
+    retry.disabled = polling;
+    retry.textContent = `Retry Summaries (${failed})`;
+    progress.textContent = ready === selected.length ? "" :
+        `Summaries ready: ${ready}/${selected.length}` + (failed ? ` · ${failed} failed` : "");
+}
 
-    exportExcelBtn.onclick = () => {
-        const table = document.getElementById("newsTable");
-        if (!table) return;
+toggle.onclick = () => {
+    visible = !visible;
+    renderSummaries();
+};
 
-        const rows = Array.from(table.querySelectorAll("tbody tr"));
-        if (rows.length === 0) {
-            alert("No news items to export.");
-            return;
+async function updateSummaries(ids) {
+    if (polling) return;
+    clearTimeout(timer);
+    polling = true;
+    retry.disabled = true;
+    let pending = false;
+    try {
+        const response = await fetch("/api/summaries", ids ? {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids)
+        } : {});
+        if (!response.ok) throw new Error("Status unavailable");
+        states = await response.json();
+        for (const row of articles) {
+            const state = states[row.dataset.id];
+            const cell = row.cells[2];
+            if (state?.summary) cell.textContent = state.summary;
+            if (cell.textContent.trim()) continue;
+            if (state?.status === "queued" || state?.status === "generating") pending = true;
+            cell.dataset.status = { queued: "Queued", generating: "Generating…", failed: "Unavailable" }[state?.status]
+                || "Feed changed · reload";
         }
+    } catch {
+        pending = true;
+        progress.textContent = "Cannot check summaries. Reconnecting…";
+        timer = setTimeout(() => updateSummaries(), 10000);
+        return;
+    } finally {
+        polling = false;
+        retry.disabled = false;
+    }
+    renderSummaries();
+    if (pending) timer = setTimeout(() => updateSummaries(), 4000);
+}
 
-        const includeSummary = summary;
-        const headers = includeSummary
-            ? ["TITLE", "SUMMARY", "DATE", "URL"]
-            : ["TITLE", "KEYWORDS", "DATE", "URL"];
+retry.onclick = () => updateSummaries(failedIds());
 
-        const data = [];
+function display(rows, isRanked = false) {
+    operation?.abort();
+    operation = undefined;
+    selected = rows;
+    ranked = isRanked;
+    body.replaceChildren(...rows);
+    input.value = rows.length || "";
+    renderSummaries();
+    byId("counter").textContent = `Showing ${rows.length} of ${articles.length} articles${ranked ? " · AI ranking" : ""}`;
+    message.textContent = "";
+    controls();
+}
 
-        rows.forEach(row => {
-            const cells = row.querySelectorAll("td");
+input.max = articles.length;
+const count = Number(new URLSearchParams(location.search).get("count"));
+display(Number.isInteger(count) && count > 0 ? articles.slice(0, count) : articles);
 
-            // Ensure row is well-formed
-            if (cells.length < 6) return;
+if (articles.some(row => !row.cells[2].textContent.trim())) updateSummaries();
 
-            const title = cells[0].innerText.trim() || "No title";
-            const middleCol = includeSummary
-                ? (cells[2].innerText.trim() || "No summary")
-                : (cells[1].innerText.trim() || "No keywords");
-            const date = cells[3].innerText.trim() || "No date";
-            const url = cells[5].innerText.trim() || "";
+function clearQuery() {
+    if (location.search) history.replaceState(null, "", location.pathname);
+}
 
-            data.push([
-                title,
-                middleCol,
-                date,
-                { f: `HYPERLINK("${url}", "Open")` }
-            ]);
-        });
+byId("filters").onsubmit = event => {
+    event.preventDefault();
+    clearQuery();
+    display(articles.slice(0, input.valueAsNumber));
+};
+reset.onclick = () => {
+    clearQuery();
+    display(articles);
+};
 
-        // Sanity check
-        if (!Array.isArray(data) || !Array.isArray(data[0])) {
-            console.error("Invalid data format", data);
-            alert("Export failed: Data format is incorrect.");
-            return;
+async function request(path, signal) {
+    const response = await fetch(path, { method: "POST", signal });
+    if (!response.ok) throw new Error("Request failed");
+    return response.json();
+}
+
+topButton.onclick = async () => {
+    operation = new AbortController();
+    const { signal } = operation;
+    controls();
+    message.textContent = "Ranking the full feed…";
+    try {
+        const ids = await request("/api/top", signal);
+        if (signal.aborted) return;
+        const rows = ids.map(id => byArticle.get(id));
+        if (rows.some(row => !row) || rows.length !== Math.min(5, articles.length)) {
+            throw new Error("Feed changed");
         }
+        clearQuery();
+        display(rows, true);
+    } catch {
+        if (signal.aborted) return;
+        operation = undefined;
+        message.textContent = "AI ranking unavailable. Your selection is unchanged. Please try again later.";
+        controls();
+    }
+};
 
-        // Insert headers at the top
-        data.unshift(headers);
-
-        const ws = XLSX.utils.aoa_to_sheet(data);
-
-        ws['!cols'] = [
-            { wch: 80 }, // Title
-            { wch: 80 }, // Summary or Keywords
-            { wch: 20 }, // Date
-            { wch: 25 }  // Link
-        ];
-
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, includeSummary ? "CyberNews_Summary" : "CyberNews_Keywords");
-        XLSX.writeFile(wb, "Security_News.xlsx");
-    };
-
-    applyFilterBtn.onclick = () => {
-        const count = newsCountInput.value;
-        if (parseInt(count) >= 5) {
-            window.location.href = "/?count=" + count;
-        } else {
-            alert("Minimum number of news items is 5.");
-        }
-    };
-
-    resetFilterBtn.onclick = () => {
-        window.location.href = window.location.pathname;
-    };
-
-    top5Btn.onclick = () => {
-        window.location.href = "/?summary=true&count=5";
-    };
-
-    getSummaryBtn.onclick = () => {
-        const count = newsCountInput.value;
-        if (parseInt(count) >= 5) {
-            window.location.href = `/?summary=true&count=${count}`;
-        } else {
-            alert("Minimum number of news items is 5.");
-        }
-    };
-});
+excel.onclick = () => {
+    if (!window.XLSX) {
+        message.textContent = "Excel export could not load. Check your connection and reload.";
+        return;
+    }
+    const data = [["Title", "Keywords", "Summary", "Date", "URL"]];
+    for (const { cells } of selected) {
+        data.push([
+            cells[0].textContent.trim(),
+            [...cells[1].children].map(el => el.textContent).join(", "),
+            cells[2].textContent.trim(),
+            cells[3].textContent.trim(),
+            cells[5].textContent.trim(),
+        ]);
+    }
+    const sheet = XLSX.utils.aoa_to_sheet(data);
+    sheet["!rows"] = data.map(row => ({ hpt: 16 * row[2].split("\n").length + 4 }));
+    sheet["!cols"] = [65, 40, 85, 24, 55].map(wch => ({ wch }));
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, "Security News");
+    XLSX.writeFile(book, "Security_News.xlsx");
+};

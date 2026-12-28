@@ -1,15 +1,36 @@
 import { NewsComponent } from "./resources/components/News.tsx";
 import { getNews, reduceNews, processor } from "./workers/newsFetcher.ts";
-import { fetchNSummary, fetchSummary } from "./workers/summaryMaker.ts";
+import { SummaryQueue } from "./workers/summaryMaker.ts";
+import { container } from "./configs/ioc";
+import { NewsService } from "./services/newsService";
 import { REFRESH_RATE_MINUTES } from "./configs/configProvider.ts";
-import type { News } from "./dao/db.ts";
+let ranking: { key: string, ids: string[] } | undefined;
+const service = container.resolve<NewsService>(NewsService);
+const summaries = new SummaryQueue(async article => {
+    const [result] = await service.enrichNewsWithSummaries([article]);
+    return result?.summary;
+});
 
 const entry = await Bun.file('src/resources/index.html').text();
 const [part1, part2] = entry.split("<!--entry-->");
 
-await processor();
-setInterval(processor, 1000 * 60 * REFRESH_RATE_MINUTES);
-setInterval(fetchSummary, 1000 * 60 * REFRESH_RATE_MINUTES);
+if (process.env.USE_CACHED_FEED !== "1" || !(await getNews()).length) await processor();
+summaries.load(await getNews());
+let refreshing = false;
+setInterval(async () => {
+    if (refreshing) return;
+    refreshing = true;
+    try {
+        // Finish pending Redis writes before replacing the feed.
+        await summaries.idle();
+        await processor();
+        summaries.load(await getNews());
+    } catch {
+        console.error("Could not refresh the news feed");
+    } finally {
+        refreshing = false;
+    }
+}, 1000 * 60 * REFRESH_RATE_MINUTES);
 
 const server = Bun.serve({
     idleTimeout: 255,
@@ -25,47 +46,37 @@ const server = Bun.serve({
             });
         }
 
-        // Main page with news
         if (path === "/") {
-            const count = parseInt(url.searchParams.get("count") || "0");
-            const isSummary = url.searchParams.get("summary") === "true";
+            const rows = NewsComponent({ news: await getNews() }, false);
+            return new Response(part1 + rows.join("") + part2, {
+                headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+            });
+        }
 
-            const readableStream = new ReadableStream({
-                async start(controller) {
-                    try {
-                        controller.enqueue(part1);
-                        controller.enqueue(`<tbody id="news-body">`);
-                        controller.enqueue(`<tr id="loader"><td>Loading...</td></tr>`);
+        if (req.method === "POST" && path === "/api/top") {
+            const news = await getNews();
+            const key = JSON.stringify(news.map(item => item.id));
+            if (ranking?.key === key) return Response.json(ranking.ids);
+            try {
+                const ids = (await reduceNews(5)).map(item => item.id);
+                if (ids.length !== Math.min(news.length, 5)) throw new Error("Incomplete ranking");
+                ranking = { key, ids };
+                return Response.json(ids);
+            } catch {
+                return new Response("Ranking unavailable", { status: 503 });
+            }
+        }
 
-                        let news: News[] = [];
-                        news = count >= 5 ? await reduceNews(count) : await getNews();
-                        if (isSummary && news.length >= 5) {
-                            news = await fetchNSummary(news);
-                        }
-
-                        const html = NewsComponent({ news }, isSummary);
-
-                        controller.enqueue(html.join(''));
-                        controller.enqueue(`<script>document.getElementById("loader").remove();</script>`);
-                        controller.enqueue(`<script>document.getElementById("newsCount").value = ${html.length};</script>`);
-                        controller.enqueue(`</tbody>`);
-                        controller.enqueue(part2);
-                        controller.close();
-                    } catch (error) {
-                        console.error("Stream error:", error);
-                        controller.enqueue(`<tr><td colspan="100%">Error loading news.</td></tr>`);
-                        controller.enqueue(part2);
-                        controller.close();
-                    }
+        if (path === "/api/summaries") {
+            if (req.method === "POST") {
+                if (refreshing) return new Response("Refresh in progress", { status: 409 });
+                const ids = await req.json().catch(() => null);
+                if (!Array.isArray(ids) || !ids.every(id => typeof id === "string")) {
+                    return new Response("Expected article IDs", { status: 400 });
                 }
-            });
-
-            return new Response(readableStream, {
-                headers: {
-                    "Content-Type": "text/html",
-                    "Cache-Control": "no-cache",
-                },
-            });
+                if (!refreshing) summaries.retry(ids);
+            }
+            return Response.json(summaries.snapshot(), { headers: { "Cache-Control": "no-store" } });
         }
 
         // Static files from /src/resources/*

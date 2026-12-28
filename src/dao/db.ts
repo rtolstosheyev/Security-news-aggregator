@@ -1,3 +1,4 @@
+import { currentSummary } from "../services/summaryFormat";
 import { Redis } from "@upstash/redis";
 import { z } from "zod";
 import { container } from "../configs/ioc";
@@ -10,7 +11,7 @@ export const newsSchema = z.object({
     url: z.string().url(),
     published: z.date(),
     keywords: z.array(z.string()).default([]),
-    summary: z.string().optional(),
+    summary: z.string().optional().transform(currentSummary),
 });
 
 export function sort(a: News, b: News) {

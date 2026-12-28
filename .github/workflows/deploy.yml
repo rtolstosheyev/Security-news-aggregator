@@ -1,38 +1,21 @@
-name: Deploy to Environment
+name: Deploy to Render
 
 on:
-  workflow_run:
-    workflows: ["CI Pipeline"]
-    types:
-      - completed
+  workflow_call:
+    secrets:
+      webhook:
+        required: true
+
+permissions: {}
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Set up bun CLI
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Install Dependencies
-        run: bun install
-
-      - name: Determine Webhook
-        id: set-webhook
+      - name: Trigger Render deployment
+        env:
+          WEBHOOK_URL: ${{ secrets.webhook }}
         run: |
-          echo "Branch ref: ${{ github.event.workflow_run.head_branch }}"
-          if [[ "${{ github.event.workflow_run.head_branch }}" == "develop" ]]; then
-            echo "WEBHOOK_URL=${{ secrets.RENDER_WEBHOOK_DEPLOY_TEST }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "WEBHOOK_URL=${{ secrets.RENDER_WEBHOOK_DEPLOY }}" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Trigger Deployment Webhook
-        run: |
-          curl ${{ steps.set-webhook.outputs.WEBHOOK_URL }}
+          test -n "$WEBHOOK_URL"
+          curl --fail --silent --show-error --max-time 60 --output /dev/null "$WEBHOOK_URL"

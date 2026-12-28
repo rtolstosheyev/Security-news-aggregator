@@ -18,7 +18,9 @@ export class NewsService {
 
     async getReducedNews(topicsJoined: string, excludeTopicsJoined: string, newsItemLimit: number, aiModel: string): Promise<News[]> {
         const news = await this.getNews();
-        return await complete(news, topicsJoined, excludeTopicsJoined, newsItemLimit, aiModel, reducedTemplate);
+        const limit = Math.min(newsItemLimit, news.length);
+        if (!limit) return [];
+        return complete(news, topicsJoined, excludeTopicsJoined, limit, aiModel, reducedTemplate);
     }
 
     async getRelevantNews(excluded_topics: string, topics: string, number: number, aiModel: string): Promise<News[]> {

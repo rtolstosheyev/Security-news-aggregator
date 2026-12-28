@@ -15,7 +15,7 @@ RUN curl -fsSL https://bun.sh/install | bash
 WORKDIR $HOME/app
 
 COPY --chown=bunuser:bunuser package.json bun.lock ./
-RUN bun install
+RUN bun install --frozen-lockfile
 
 COPY --chown=bunuser:bunuser . .
 
