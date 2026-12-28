@@ -1,16 +1,36 @@
 import { NewsComponent } from "./resources/components/News.tsx";
 import { getNews, reduceNews, processor } from "./workers/newsFetcher.ts";
-import { fetchNSummary, fetchSummary } from "./workers/summaryMaker.ts";
+import { SummaryQueue } from "./workers/summaryMaker.ts";
+import { container } from "./configs/ioc";
+import { NewsService } from "./services/newsService";
 import { REFRESH_RATE_MINUTES } from "./configs/configProvider.ts";
 let ranking: { key: string, ids: string[] } | undefined;
-const summaries = new Map<string, Promise<string | undefined>>();
+const service = container.resolve<NewsService>(NewsService);
+const summaries = new SummaryQueue(async article => {
+    const [result] = await service.enrichNewsWithSummaries([article]);
+    return result?.summary;
+});
 
 const entry = await Bun.file('src/resources/index.html').text();
 const [part1, part2] = entry.split("<!--entry-->");
 
 if (process.env.USE_CACHED_FEED !== "1" || !(await getNews()).length) await processor();
-setInterval(processor, 1000 * 60 * REFRESH_RATE_MINUTES);
-setInterval(fetchSummary, 1000 * 60 * REFRESH_RATE_MINUTES);
+summaries.load(await getNews());
+let refreshing = false;
+setInterval(async () => {
+    if (refreshing) return;
+    refreshing = true;
+    try {
+        // Finish pending Redis writes before replacing the feed.
+        await summaries.idle();
+        await processor();
+        summaries.load(await getNews());
+    } catch {
+        console.error("Could not refresh the news feed");
+    } finally {
+        refreshing = false;
+    }
+}, 1000 * 60 * REFRESH_RATE_MINUTES);
 
 const server = Bun.serve({
     idleTimeout: 255,
@@ -47,23 +67,16 @@ const server = Bun.serve({
             }
         }
 
-        if (req.method === "POST" && path === "/api/summary") {
-            const id = url.searchParams.get("id");
-            const item = (await getNews()).find(article => article.id === id);
-            if (!item) return new Response("Article unavailable", { status: 404 });
-            if (item.summary) return Response.json(item.summary);
-            let pending = summaries.get(item.id);
-            if (!pending) {
-                pending = fetchNSummary([item])
-                    .then(items => items[0]?.summary)
-                    .finally(() => summaries.delete(item.id));
-                summaries.set(item.id, pending);
+        if (path === "/api/summaries") {
+            if (req.method === "POST") {
+                if (refreshing) return new Response("Refresh in progress", { status: 409 });
+                const ids = await req.json().catch(() => null);
+                if (!Array.isArray(ids) || !ids.every(id => typeof id === "string")) {
+                    return new Response("Expected article IDs", { status: 400 });
+                }
+                if (!refreshing) summaries.retry(ids);
             }
-            try {
-                return Response.json(await pending ?? null);
-            } catch {
-                return new Response("Summary unavailable", { status: 503 });
-            }
+            return Response.json(summaries.snapshot(), { headers: { "Cache-Control": "no-store" } });
         }
 
         // Static files from /src/resources/*

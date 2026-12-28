@@ -25,17 +25,23 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
                 case "/api/top":
                     rankings++;
                     return route.fulfill({ json: ranked });
-                case "/api/summary":
-                    requested.push(url.searchParams.get("id")!);
-                    return route.fulfill({ json: "New summary" });
+                case "/api/summaries":
+                    if (route.request().method() === "POST") requested.push(...route.request().postDataJSON());
+                    return route.fulfill({ json: Object.fromEntries(news.map(({ id }) =>
+                        [id, id === "6" && !requested.includes(id) ? { status: "failed" } :
+                            { status: "ready", summary: "Summary " + id }])) });
                 default: return route.abort();
             }
         });
         await page.goto("http://feed.test/");
         const rows = () => page.locator("tbody tr").evaluateAll(nodes =>
             nodes.map(node => node.getAttribute("data-id")));
-        expect(await page.innerText("#status")).toContain("Summaries ready: 1/7");
-        expect(await page.locator("tbody tr").first().locator("td").nth(2).getAttribute("data-status")).toBe("Not generated yet");
+        await page.locator("#retrySummaries").waitFor();
+        expect(await page.innerText("#summaryProgress")).toContain("Summaries ready: 6/7");
+        await page.click("#toggleSummaries");
+        expect(await page.locator("tbody td:nth-child(3):visible").count()).toBe(0);
+        await page.click("#toggleSummaries");
+        expect(await page.locator("tbody td:nth-child(3):visible").count()).toBe(7);
         expect(await page.isDisabled("#resetFilter")).toBe(true);
         await page.fill("#newsCount", "2");
         await page.click("#applyFilter");
@@ -45,9 +51,9 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
         await page.getByText(/AI ranking/).waitFor();
         expect(await rows()).toEqual(ranked);
         expect(requested).toEqual([]);
-        await page.click("#getSummary");
-        await page.getByText("Summaries ready.").waitFor();
-        expect(requested).toEqual(["6", "1", "3", "0"]);
+        await page.click("#retrySummaries");
+        await page.locator("#retrySummaries").waitFor({ state: "hidden" });
+        expect(requested).toEqual(["6"]);
         expect(await rows()).toEqual(ranked);
         expect(rankings).toBe(1);
         await page.click("#resetFilter");

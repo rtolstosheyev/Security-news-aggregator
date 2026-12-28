@@ -6,7 +6,13 @@ const byArticle = new Map(articles.map(row => [row.dataset.id, row]));
 const input = byId("newsCount");
 const reset = byId("resetFilter");
 const topButton = byId("topNews");
-const summarize = byId("getSummary");
+const toggle = byId("toggleSummaries");
+const retry = byId("retrySummaries");
+const progress = byId("summaryProgress");
+let visible = true;
+let states = {};
+let polling = false;
+let timer;
 const excel = byId("exportExcel");
 const message = byId("status");
 let selected = articles;
@@ -18,9 +24,72 @@ function controls() {
     input.disabled = byId("applyFilter").disabled = excel.disabled = empty;
     reset.disabled = !ranked && selected.length === articles.length;
     topButton.disabled = empty || ranked || !!operation;
-    summarize.disabled = empty || !!operation ||
-        selected.every(row => row.cells[2].textContent.trim());
+    toggle.disabled = empty;
 }
+
+function failedIds() {
+    return selected.filter(row => states[row.dataset.id]?.status === "failed")
+        .map(row => row.dataset.id);
+}
+
+function renderSummaries() {
+    toggle.textContent = visible ? "Hide Summaries" : "Show Summaries";
+    toggle.setAttribute("aria-expanded", String(visible));
+    table.tHead.rows[0].cells[2].hidden = !visible;
+    let ready = 0;
+    for (const row of selected) {
+        const cell = row.cells[2];
+        cell.hidden = !visible;
+        if (cell.textContent.trim()) ready++;
+    }
+    const failed = failedIds().length;
+    retry.hidden = !failed;
+    retry.disabled = polling;
+    retry.textContent = `Retry Summaries (${failed})`;
+    progress.textContent = ready === selected.length ? "" :
+        `Summaries ready: ${ready}/${selected.length}` + (failed ? ` · ${failed} failed` : "");
+}
+
+toggle.onclick = () => {
+    visible = !visible;
+    renderSummaries();
+};
+
+async function updateSummaries(ids) {
+    if (polling) return;
+    clearTimeout(timer);
+    polling = true;
+    retry.disabled = true;
+    let pending = false;
+    try {
+        const response = await fetch("/api/summaries", ids ? {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids)
+        } : {});
+        if (!response.ok) throw new Error("Status unavailable");
+        states = await response.json();
+        for (const row of articles) {
+            const state = states[row.dataset.id];
+            const cell = row.cells[2];
+            if (state?.summary) cell.textContent = state.summary;
+            if (cell.textContent.trim()) continue;
+            if (state?.status === "queued" || state?.status === "generating") pending = true;
+            cell.dataset.status = { queued: "Queued", generating: "Generating…", failed: "Unavailable" }[state?.status]
+                || "Feed changed · reload";
+        }
+    } catch {
+        pending = true;
+        progress.textContent = "Cannot check summaries. Reconnecting…";
+        timer = setTimeout(() => updateSummaries(), 10000);
+        return;
+    } finally {
+        polling = false;
+        retry.disabled = false;
+    }
+    renderSummaries();
+    if (pending) timer = setTimeout(() => updateSummaries(), 4000);
+}
+
+retry.onclick = () => updateSummaries(failedIds());
 
 function display(rows, isRanked = false) {
     operation?.abort();
@@ -29,23 +98,17 @@ function display(rows, isRanked = false) {
     ranked = isRanked;
     body.replaceChildren(...rows);
     input.value = rows.length || "";
-    const ready = rows.filter(row => row.cells[2].textContent.trim()).length;
-    const showSummary = ready > 0;
-    table.tHead.rows[0].cells[2].hidden = !showSummary;
-    for (const row of rows) {
-        row.cells[2].hidden = !showSummary;
-        row.cells[2].dataset.status = "Not generated yet";
-    }
+    renderSummaries();
     byId("counter").textContent = `Showing ${rows.length} of ${articles.length} articles${ranked ? " · AI ranking" : ""}`;
-    message.textContent = ready < rows.length
-        ? `Summaries ready: ${ready}/${rows.length}. Click Generate Summaries for the rest.`
-        : "";
+    message.textContent = "";
     controls();
 }
 
 input.max = articles.length;
 const count = Number(new URLSearchParams(location.search).get("count"));
 display(Number.isInteger(count) && count > 0 ? articles.slice(0, count) : articles);
+
+if (articles.some(row => !row.cells[2].textContent.trim())) updateSummaries();
 
 function clearQuery() {
     if (location.search) history.replaceState(null, "", location.pathname);
@@ -87,34 +150,6 @@ topButton.onclick = async () => {
         message.textContent = "AI ranking unavailable. Your selection is unchanged. Please try again later.";
         controls();
     }
-};
-
-summarize.onclick = async () => {
-    operation = new AbortController();
-    const { signal } = operation;
-    controls();
-    const missing = selected.filter(row => !row.cells[2].textContent.trim());
-    table.tHead.rows[0].cells[2].hidden = false;
-    for (const row of selected) row.cells[2].hidden = false;
-    for (const row of missing) row.cells[2].dataset.status = "Queued";
-    let failed = 0;
-    for (const [index, row] of missing.entries()) {
-        row.cells[2].dataset.status = "Generating…";
-        message.textContent = `Generating summary ${index + 1} of ${missing.length}…`;
-        try {
-            const summary = await request("/api/summary?id=" + encodeURIComponent(row.dataset.id), signal);
-            if (signal.aborted) return;
-            if (!summary) throw new Error("No summary");
-            row.cells[2].textContent = summary;
-        } catch {
-            if (signal.aborted) return;
-            row.cells[2].dataset.status = "Unavailable — retry";
-            failed++;
-        }
-    }
-    operation = undefined;
-    message.textContent = failed ? `${failed} unavailable. Retry with Generate Summaries.` : "Summaries ready.";
-    controls();
 };
 
 excel.onclick = () => {
