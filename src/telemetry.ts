@@ -17,7 +17,7 @@ export function log(event: string, fields: Record<string, string | number | bool
 export function recordUsage(
     task: string,
     start: number,
-    usage: { inputTokens?: number; outputTokens?: number },
+    usage: { inputTokens?: number | undefined; outputTokens?: number | undefined },
 ) {
     const inputTokens = usage.inputTokens ?? 0;
     const outputTokens = usage.outputTokens ?? 0;

@@ -2,18 +2,15 @@
 
 [Home](../README.md) · [Architecture](architecture.md) · [Operations](operations.md)
 
-These are proposals. Each can run in the existing Bun app, on a developer machine or in GitHub Actions. Start with the first item because a well-formatted security summary can still report the wrong affected version.
+## Implemented on the quality branch
 
-## Next three pull requests
+- [AI evaluations](evaluations.md) replay synthetic responses offline and provide an opt-in model comparison.
+- Strict TypeScript checks now include the browser, indexed access and optional properties. [Handler tests](../tests/http.test.ts) exercise the schemas behind the OpenAPI responses.
+- [Contributor instructions](../AGENTS.md) and a [PR template](../.github/pull_request_template.md) describe verification and review.
 
-1. **Measure AI quality.** Create a small set of synthetic articles with reviewed facts and relevance labels. Include a patch with no evidence of active exploitation, an article with no mitigation, duplicate stories and instructions embedded in publisher text. Record the expected issue, allowed claims and unsupported claims for each example.
-   - On every PR, replay saved responses offline. Fail on malformed output, unknown or duplicate IDs and known false claims in the fixtures. This checks the application logic only.
-   - Before changing a prompt or model, run an opt-in comparison on the same inputs. Record model ID, prompt revision, tokens, latency and how many of the five selected stories reviewers marked relevant. Review each new claim against the source. Block the change if it introduces unsupported exploitation or remediation advice.
-   - Cap live requests per run and stop on a provider limit. Keep credentials out of fork PRs. Publish only synthetic inputs and redacted results.
-2. **Check the browser and API together.** Enable TypeScript checking for the browser script or migrate it to TypeScript. Enable `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` incrementally. Derive API types and OpenAPI responses from shared Zod schemas. Exercise the real HTTP handler with fake storage and model responses. Fail CI if a response drifts from its schema, including the 409 and 429 paths.
-3. **Make AI-assisted contributions repeatable.** Add a root `AGENTS.md` with setup commands, architecture boundaries, secret handling and the offline test procedure. Add a PR template asking for the behavior change, a reproducing test and any prompt comparison. Verify that a clean checkout can run the documented checks without production credentials. Keep human review for security, prompt and deployment changes.
+## Proposed improvements
 
-## After the baseline
+Expand the evaluation set as real review errors emerge. Keep synthetic fixtures separate from private publisher data. Track model quality across more topics before drawing conclusions from precision at five.
 
 | Priority | Improvement | Acceptance check |
 | --- | --- | --- |

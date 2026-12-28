@@ -18,7 +18,8 @@ The hosted Render deployment is for testing only. The production label below ide
 2. After merge, check **Verify and publish** in GitHub Actions. A branch push runs verification and security checks before publishing to `ghcr.io/rtolstosheyev/security-news-aggregator`.
 3. Check that the Render service points to the intended image tag and has credentials to pull it. The workflow invokes that service's deploy hook. An accepted hook only confirms that Render received the request.
 4. Open the service's **Events** page. Match the deployment time and image digest to the publish job. Wait for **Live**, then check `/health/live`, `/health/ready`, article dates, AI Top 5, summary progress and an Excel download. Check for a newer deployment if the first one was canceled.
-5. Promote the tested changes with a PR from `develop` to `master`. A push to `master` builds a separate image for production. Repeat the checks against the production service.
+5. Audit the target and candidate lockfiles separately with `bun audit`. GitHub alerts on the default branch can remain open while fixes are on `develop`. Compare package versions and advisory IDs because scanners can report different totals.
+6. Promote the tested changes with a PR from `develop` to `master`. A push to `master` builds a separate image for production. Repeat the checks against the production service.
 
 | Branch | Image tag | GitHub Actions secret | Render target | Redis key to configure |
 | --- | --- | --- | --- | --- |

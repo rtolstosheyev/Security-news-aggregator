@@ -1,9 +1,12 @@
 import { test, expect } from "bun:test";
+import { browserScript } from "../src/client";
 import { chromium } from "playwright";
 import { NewsComponent } from "../src/resources/components/News";
 
 test("filter, rank, summarize and reset preserve the intended rows", async () => {
-    const browser = await chromium.launch({ channel: process.env.CHROMIUM_CHANNEL });
+    const browser = await chromium.launch({
+        ...(process.env.CHROMIUM_CHANNEL ? { channel: process.env.CHROMIUM_CHANNEL } : {}),
+    });
     try {
         const page = await browser.newPage();
         const news = Array.from({ length: 7 }, (_, index) => ({
@@ -19,14 +22,14 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
         const ranked = ["6", "4", "1", "3", "0"];
         const requested: string[] = [];
         let rankings = 0;
-        await page.route("**/*", (route) => {
+        await page.route("**/*", async (route) => {
             const url = new URL(route.request().url());
             if (url.hostname !== "feed.test") return route.abort();
             switch (url.pathname) {
                 case "/":
                     return route.fulfill({ contentType: "text/html", body: html });
                 case "/script.js":
-                    return route.fulfill({ path: "src/resources/script.js" });
+                    return route.fulfill({ body: await browserScript(), contentType: "text/javascript" });
                 case "/bootstrap.min.css":
                     return route.fulfill({ path: "node_modules/bootstrap/dist/css/bootstrap.min.css" });
                 case "/write-excel-file.min.js":

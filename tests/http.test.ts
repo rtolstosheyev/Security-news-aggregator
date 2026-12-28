@@ -1,4 +1,13 @@
+import { z } from "zod";
 import { expect, test } from "bun:test";
+import {
+    liveSchema,
+    readySchema,
+    offlineSchema,
+    metricsSchema,
+    summaryStatus,
+    topIdsSchema,
+} from "../src/api";
 import { createHandler } from "../src/http";
 import { SummaryQueue } from "../src/workers/summaryMaker";
 import { newsFactory } from "../src/dao/db";
@@ -12,18 +21,20 @@ const article = newsFactory({
 async function fixture(read = async () => [article]) {
     let ranks = 0;
     const state = { refreshing: false, lastPublishedAt: null, outcome: "cached" };
+    const summaries = new SummaryQueue(async () => undefined);
+    summaries.load([{ ...article, summary: "Cached" }]);
     const handler = await createHandler({
         read,
         state,
-        summaries: new SummaryQueue(async () => undefined),
+        summaries,
         rank: async (items) => {
             ranks++;
             return items.map((item) => item.id);
         },
     });
     const request = (path: string, method = "GET", body?: string) =>
-        handler(new Request(`http://localhost${path}`, { method, body }));
-    return { request, state, ranks: () => ranks };
+        handler(new Request(`http://localhost${path}`, { method, body: body ?? null }));
+    return { request, state, handler, ranks: () => ranks };
 }
 
 test("liveness stays independent of Redis and readiness requires a feed", async () => {
@@ -38,7 +49,7 @@ test("liveness stays independent of Redis and readiness requires a feed", async 
         expect((await request("/health/live")).status).toBe(200);
         const result = await request("/health/ready");
         expect(result.status).toBe(503);
-        expect(await result.text()).not.toContain("sensitive");
+        offlineSchema.parse(await result.json());
     }
     const { request } = await fixture();
     expect((await request("/health/ready")).status).toBe(200);
@@ -68,7 +79,9 @@ test("retry validates IDs, respects refresh and has an independent limit", async
     expect((await retry()).status).toBe(409);
     state.refreshing = false;
     for (let i = 0; i < 5; i++) expect((await retry()).status).toBe(200);
-    expect((await retry()).status).toBe(429);
+    const limited = await retry();
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
     expect((await request("/api/summaries")).status).toBe(200);
 });
 
@@ -80,4 +93,41 @@ test("the API contract publishes the same retry limits as the handler", async ()
     expect(schema.maxItems).toBe(100);
     expect(schema.minItems).toBe(1);
     expect(Object.keys(api.paths)).toContain("/health/ready");
+});
+
+test("real handler responses match the published schemas", async () => {
+    const { request, handler } = await fixture();
+    const api = await (await request("/openapi.json")).json();
+    for (const [path, method, schema] of [
+        ["/health/live", "get", liveSchema],
+        ["/health", "get", liveSchema],
+        ["/health/ready", "get", readySchema],
+        ["/metrics", "get", metricsSchema],
+        ["/api/top", "post", topIdsSchema],
+        ["/api/summaries", "get", summaryStatus],
+        ["/api/summaries", "post", summaryStatus],
+    ] as const) {
+        const response = await request(
+            path,
+            method.toUpperCase(),
+            path === "/api/summaries" && method === "post" ? JSON.stringify([article.id]) : undefined,
+        );
+        expect(response.status).toBe(200);
+        schema.parse(await response.json());
+        expect(api.paths[path][method].responses[200].content["application/json"].schema).toEqual(
+            JSON.parse(JSON.stringify(z.toJSONSchema(schema))),
+        );
+    }
+    for (const path of ["/api/top", "/api/summaries"]) {
+        const res = await handler(
+            new Request(`http://localhost${path}`, {
+                method: "POST",
+                headers: { "sec-fetch-site": "cross-site" },
+            }),
+        );
+        expect(res.status).toBe(403);
+        expect(api.paths[path].post.responses[403]).toBeDefined();
+        expect(api.paths[path].post.responses[429].headers["Retry-After"]).toBeDefined();
+    }
+    expect(api.paths["/api/summaries"].post.responses[409]).toBeDefined();
 });

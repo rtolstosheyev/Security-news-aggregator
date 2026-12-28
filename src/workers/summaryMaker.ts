@@ -2,7 +2,8 @@ import { quota } from "../services/quota";
 import { counters, log } from "../telemetry";
 import type { News } from "../dao/db";
 
-type SummaryState = { status: "queued" | "generating" | "failed" | "ready"; summary?: string };
+import type { SummarySnapshot } from "../api";
+type SummaryState = SummarySnapshot[string];
 
 export class SummaryQueue {
     private articles = new Map<string, News>();
