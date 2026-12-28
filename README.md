@@ -61,3 +61,10 @@ MAIL_PASSWORD="<password>>"
 ## 🤝 Contribution
 
 Contributions are welcome! Feel free to open issues or submit pull requests.
+## Security checks
+
+Pull requests into `develop` and `master` run CodeQL for JavaScript/TypeScript and Actions workflows, GitHub Dependency Review for changed dependencies, and a Bun lockfile audit. Dependency Review and the audit fail on high or critical advisories. CodeQL uploads findings to GitHub code scanning. Configure a repository ruleset to require code scanning results if findings should block merges.
+
+Pushes to either branch require successful verification, CodeQL analysis and a dependency audit before publishing. The weekly schedule runs CodeQL and the audit on the default branch without publishing. Dependabot checks Bun, Docker and GitHub Actions weekly.
+
+Run `bun audit` locally to include all severity levels. Keep the Playwright package and Docker image versions aligned when upgrading.

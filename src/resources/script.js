@@ -152,8 +152,8 @@ topButton.onclick = async () => {
     }
 };
 
-excel.onclick = () => {
-    if (!window.XLSX) {
+excel.onclick = async () => {
+    if (!window.writeXlsxFile) {
         message.textContent = "Excel export could not load. Check your connection and reload.";
         return;
     }
@@ -167,10 +167,11 @@ excel.onclick = () => {
             cells[5].textContent.trim(),
         ]);
     }
-    const sheet = XLSX.utils.aoa_to_sheet(data);
-    sheet["!rows"] = data.map(row => ({ hpt: 16 * row[2].split("\n").length + 4 }));
-    sheet["!cols"] = [65, 40, 85, 24, 55].map(wch => ({ wch }));
-    const book = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(book, sheet, "Security News");
-    XLSX.writeFile(book, "Security_News.xlsx");
+    try {
+        const rows = data.map(row => row.map(value => ({ value, type: String, wrap: true })));
+        const columns = [65, 40, 85, 24, 55].map(width => ({ width }));
+        await window.writeXlsxFile(rows, { columns, sheet: "Security News" }).toFile("Security_News.xlsx");
+    } catch {
+        message.textContent = "Excel export failed. Please try again.";
+    }
 };
