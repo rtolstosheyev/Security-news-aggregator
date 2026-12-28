@@ -16,8 +16,7 @@ function keywords(words: string[]) {
 export function NewsComponent({ news }: { news: News[] }) {
     return news.map(
         (item) => `<tr data-id="${escapeHtml(item.id)}">
-<td>${article(item)}</td>
-<td>${keywords(item.keywords)}</td>
+<td>${article(item)}<div class="tags">${keywords(item.keywords)}</div></td>
 <td class="summary">${escapeHtml(item.summary || "")}</td>
 </tr>`,
     );
