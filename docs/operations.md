@@ -1,0 +1,78 @@
+# Build, release and troubleshoot
+
+[Home](../README.md) · [Configuration](configuration.md) · [Architecture](architecture.md)
+
+![Pull request checks, pushes, GHCR image tags and separate Render services and Redis keys](diagrams/delivery.svg)
+
+[Editable delivery diagram](diagrams/delivery.drawio) · [CI workflow](../.github/workflows/ci.yml) · [Reusable deployment workflow](../.github/workflows/deploy.yml)
+
+## Render availability
+
+The hosted Render deployment is for testing only. The production label below identifies the release path and does not guarantee continuous availability.
+
+[Render Free web services](https://render.com/docs/free) sleep after 15 minutes without incoming traffic. While the process is asleep, scheduled feed refreshes, summary generation and email jobs cannot run. After an idle period, allow time for startup, then check `/health` and the article dates. Use an always-on instance if scheduled work must run without visitors.
+
+## Release checklist
+
+1. Open a PR into `develop`. Review the changes, automated tests, Docker build, dependency findings and code scanning results.
+2. After merge, check **Verify and publish** in GitHub Actions. A branch push runs verification and security checks before publishing to `ghcr.io/rtolstosheyev/security-news-aggregator`.
+3. Check that the Render service points to the intended image tag and has credentials to pull it. The workflow invokes that service's deploy hook. An accepted hook only confirms that Render received the request.
+4. Open the service's **Events** page. Match the deployment time and image digest to the publish job. Wait for **Live**, then check `/health`, article dates, AI Top 5, summary progress and an Excel download. Check for a newer deployment if the first one was canceled.
+5. Promote the tested changes with a PR from `develop` to `master`. A push to `master` builds a separate image for production. Repeat the checks against the production service.
+
+| Branch | Image tag | GitHub Actions secret | Render target | Redis key to configure |
+| --- | --- | --- | --- | --- |
+| `develop` | `latest` | `RENDER_WEBHOOK_DEPLOY_TEST` | Test | `news-test` |
+| `master` | `stable` | `RENDER_WEBHOOK_DEPLOY` | Production | `news` |
+
+The workflows select tags and hooks. **Set the Redis key on each service separately.** Two keys in the same database separate records but share credentials and quotas. Use different databases or access policies if environments need stronger isolation. Never paste hook URLs or tokens into logs or PR descriptions.
+
+## Checks and permissions
+
+| Check | Coverage | What to inspect |
+| --- | --- | --- |
+| Verification | Frozen Bun install, TypeScript, Playwright Chromium and tests. PRs also build the Docker image. | Inspect the first failed step. The tests cover the controls, workbook download, summary formatting and retry queue. |
+| CodeQL static analysis | JavaScript/TypeScript and Actions workflows | Review code scanning alerts. A successful analysis job means the scan ran. Configure repository rulesets if findings should block merges. |
+| Dependency Review | Dependency changes in PRs | Requires the GitHub dependency graph. High and critical findings fail the job. |
+| Bun audit | Lockfile dependencies on PRs, branch pushes and scheduled scans | The workflow checks high and critical severity. Run `bun audit` locally for all severities. |
+| Dependabot | [Weekly updates](../.github/dependabot.yml) for Bun, Docker and GitHub Actions | Review changes and keep the Playwright package and container version aligned. |
+
+The scheduled workflow runs Mondays at 05:17 UTC once the workflow is on the default branch. It runs the scans and audit without publishing. PRs also skip publication and deployment. The publish job uses the built-in `GITHUB_TOKEN` with `packages: write`. The package must allow the repository to publish. Render needs separate pull access for private images.
+
+## Reproduce the container locally
+
+After preparing a dedicated local `.env`, run these commands from the checkout. The [Dockerfile](../Dockerfile) uses the Playwright image, copies Bun from its official image and runs as `pwuser`. Leave `CHROMIUM_CHANNEL` unset for bundled Chromium. Set the internal port to 3000 for the container health check.
+
+```sh
+docker build -t security-news:local .
+docker run --rm --env-file .env -e PORT=3000 -e UPSTASH_REDIS_REST_KEY=news-local-docker -p 127.0.0.1:3001:3000 security-news:local
+```
+
+In another terminal run `curl -fsS http://localhost:3001/health`. The image contains the checked-in YAML. The [Docker build context](../.dockerignore) excludes local credentials, Office documents and development artifacts.
+
+## Diagnose the first failing stage
+
+| Symptom | Next check |
+| --- | --- |
+| Dependency Review returns 403 | Check **Settings → Security → Dependency graph** and Actions read permission. Check rate limits and retry the failed job after correcting access. |
+| Chromium install reports unsupported Ubuntu | Compare the runner OS with the locked Playwright version. CI uses Ubuntu 24.04. Rebuild and smoke-test Chromium when upgrading. |
+| GHCR login fails | Inspect the publish job token and its permissions. A separate personal GHCR token is unnecessary for this workflow. |
+| Login succeeds but push reports `permission_denied: read_package` | In the GitHub package settings, grant this repository **Write** under **Manage Actions access**. Retry publication. |
+| Render hook returns HTTP 400 | Check the branch-specific secret against the target service's full hook URL and review any image or ref parameters. Avoid printing the URL. |
+| Render accepts the hook but the rollout fails | Inspect Render logs for that deployment's start and finish window. Confirm the image digest, environment and first fatal exception. A single RSS parse warning can be recoverable. |
+| Retired model or unavailable ranking | Set `GROQ_MODEL` to a supported structured-output model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
+| No articles | Check the Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
+| Summaries are slow or failed | Inspect `/api/summaries`. One article runs at a time. HTTP 429 can cause a wait and retry. Check provider quotas, Chromium startup and publisher access, then retry failed rows. |
+| Shared test data changed unexpectedly | Check all processes using the same Upstash endpoint and key. Use separate local keys and avoid multiple writers. |
+
+For a bad rollout, identify the previous healthy image digest in Render and use the service's rollback control if available. Revert the offending change through a PR to make the correction durable. Verify the feed again because rolling back code does not restore Redis data.
+
+## Maintain the diagrams
+
+Open an editable source in [diagrams.net](https://app.diagrams.net/) using **File → Open From → Device**. Keep the matching SVG beside it for the GitHub preview. Export the entire page with a white background, check arrow directions and labels, then commit both files.
+
+| View | Editable source | Preview |
+| --- | --- | --- |
+| Analyst workflow | [overview.drawio](diagrams/overview.drawio) | [SVG](diagrams/overview.svg) |
+| Runtime | [architecture.drawio](diagrams/architecture.drawio) | [SVG](diagrams/architecture.svg) |
+| CI and deployment | [delivery.drawio](diagrams/delivery.drawio) | [SVG](diagrams/delivery.svg) |

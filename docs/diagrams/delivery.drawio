@@ -1,0 +1,131 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="From pull request to Render" id="XQL6KVLnhbvStUbUJiOM">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1080" pageHeight="615" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" vertex="1" parent="1" value="From pull request to Render" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=28;fontColor=#102E48;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="40" y="20" width="1000" height="36" />
+        </mxCell>
+        <mxCell id="sub" vertex="1" parent="1" value="A pull request checks the change. Only a successful push to a deployment branch can publish an image." style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=17;fontColor=#415B72;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="40" y="62" width="1000" height="25" />
+        </mxCell>
+        <mxCell id="pr" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="40" y="115" width="290" height="116" />
+        </mxCell>
+        <mxCell id="pr0" vertex="1" parent="pr" value="Pull request" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="pr1" vertex="1" parent="pr" value="TypeScript, tests, Docker build" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="pr2" vertex="1" parent="pr" value="Dependency Review and scans" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="push" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="395" y="115" width="290" height="116" />
+        </mxCell>
+        <mxCell id="push0" vertex="1" parent="push" value="Push after merge" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="push1" vertex="1" parent="push" value="TypeScript, tests, Bun audit" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="push2" vertex="1" parent="push" value="CodeQL for code and workflows" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="ghcr" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="395" y="290" width="290" height="116" />
+        </mxCell>
+        <mxCell id="ghcr0" vertex="1" parent="ghcr" value="Publish to GHCR" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="ghcr1" vertex="1" parent="ghcr" value="Build and push one image" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="ghcr2" vertex="1" parent="ghcr" value="Select tag by branch" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="prod" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="750" y="290" width="290" height="116" />
+        </mxCell>
+        <mxCell id="prod0" vertex="1" parent="prod" value="master  /  stable" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="prod1" vertex="1" parent="prod" value="Production Render hook" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="prod2" vertex="1" parent="prod" value="Production service" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="test" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="40" y="290" width="290" height="116" />
+        </mxCell>
+        <mxCell id="test0" vertex="1" parent="test" value="develop  /  latest" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="test1" vertex="1" parent="test" value="Test Render hook" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="test2" vertex="1" parent="test" value="Test service" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="weekly" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="750" y="115" width="290" height="116" />
+        </mxCell>
+        <mxCell id="weekly0" vertex="1" parent="weekly" value="Weekly checks" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="weekly1" vertex="1" parent="weekly" value="CodeQL and Bun audit" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="weekly2" vertex="1" parent="weekly" value="No deployment" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="devkey" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="40" y="465" width="290" height="116" />
+        </mxCell>
+        <mxCell id="devkey0" vertex="1" parent="devkey" value="Test Redis key" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="devkey1" vertex="1" parent="devkey" value="news-test" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="devkey2" vertex="1" parent="devkey" value="Verify the test feed" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="prodkey" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="750" y="465" width="290" height="116" />
+        </mxCell>
+        <mxCell id="prodkey0" vertex="1" parent="prodkey" value="Production Redis key" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="prodkey1" vertex="1" parent="prodkey" value="news" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="prodkey2" vertex="1" parent="prodkey" value="Verify the production feed" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="edge0" parent="1" source="pr" target="push" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge1" parent="1" source="push" target="ghcr" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge2" parent="1" source="ghcr" target="prod" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge3" parent="1" source="ghcr" target="test" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0;exitY=0.5;entryX=1;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge4" parent="1" source="test" target="devkey" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge5" parent="1" source="prod" target="prodkey" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

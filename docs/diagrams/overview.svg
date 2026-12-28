@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 435" width="1080" height="435" role="img">
+  <title>From five feeds to a security briefing</title>
+  <desc>Use the date window to narrow the feed, then choose recency or relevance for the review.</desc>
+  <rect width="1080" height="435" fill="#ffffff" />
+  <defs>
+    <marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#526881" />
+    </marker>
+  </defs>
+  <text font-size="28" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="40" y="48" fill="#102E48">From five feeds to a security briefing</text>
+  <text font-size="17" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="40" y="79" fill="#415B72">Use the date window to narrow the feed, then choose recency or relevance for the review.</text>
+  <rect x="40" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="148" fill="#204E99">1   Collect</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="181" fill="#253D53">RSS feeds and links</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="207" fill="#253D53">Filter by publication date</text>
+  <rect x="395" y="115" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="148" fill="#086557">2   Curate</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="181" fill="#253D53">Groq ranks article titles</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="207" fill="#253D53">Redis stores up to 20 by default</text>
+  <rect x="750" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#204E99">3   Review</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">Apply shows recent stories</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="207" fill="#253D53">AI Top 5 ranks the full feed</text>
+  <rect x="750" y="285" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="318" fill="#086557">4   Read or export</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="351" fill="#253D53">Open the original source</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="377" fill="#253D53">Download selected rows as XLSX</text>
+  <rect x="395" y="285" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="318" fill="#89500B">Background summaries</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="351" fill="#253D53">Playwright reads article text</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="377" fill="#253D53">Groq extracts short bullets</text>
+  <rect x="40" y="285" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="318" fill="#89500B">Team preferences</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="351" fill="#253D53">Topics and exclusions</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="377" fill="#253D53">Date range and article limit</text>
+  <path stroke-width="2" marker-end="url(#tip)" d="M330 173.0 L395 173.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M685 173.0 L750 173.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M895.0 231 L895.0 285" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M540.0 231 L540.0 285" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M685 343.0 L750 343.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M185.0 285 L185.0 231" stroke="#526881" />
+</svg>

@@ -1,70 +1,73 @@
-# Security News Feed
+# Security News Aggregator
 
-## Overview
-**Security News Feed** is a **news aggregator** designed to fetch cybersecurity news from various sources, filter topics based on relevance, and deliver curated content. It processes RSS feeds, applies AI-based filtering, and uses Redis for storage.
+Turn several cybersecurity RSS feeds into a short briefing for a security team. The app collects articles for a chosen date range, ranks their titles against your topics and generates short summaries in the background. Readers can inspect original sources and export a selection to Excel.
 
----
+> [!NOTE]
+> **The Render deployment is for testing only.** [Render Free web services](https://render.com/docs/free) go to sleep after 15 minutes without incoming traffic. The first visit after a quiet period can take longer while the service starts up.
 
-## 🛠️ Setup
+![Five feeds become a curated list, background summaries and a downloadable briefing](docs/diagrams/overview.svg)
 
-Install dependencies:
-```bash
-bun install
+[Edit the overview in Draw.io](docs/diagrams/overview.drawio) · [Configuration](docs/configuration.md) · [Architecture and API](docs/architecture.md) · [Deployment and troubleshooting](docs/operations.md)
+
+## Run locally
+
+Use Bun 1.5.0, a Groq API key and a writable Upstash Redis REST database. The application opens external articles in headless Chromium. Run commands from the repository root.
+
+1. Copy the example and fill in the three blank values. Keep an existing `.env` if you have one.
+
+   ```sh
+   cp -n .env.example .env
+   ```
+
+2. Check the Redis key before starting. **Use a dedicated local key.** Refreshing the feed replaces the contents of that key. The example uses `news-local`. Without an override the application uses `news`.
+
+3. Install dependencies, install the browser and start Bun.
+
+   ```sh
+   bun install --frozen-lockfile
+   bunx playwright install --only-shell chromium
+   bun run src/app.ts
+   ```
+
+Open [the feed](http://localhost:3000/) after the first refresh. [Health](http://localhost:3000/health) should return a JSON status of `ok`. If you already have Google Chrome, you can skip the browser installation and run `CHROMIUM_CHANNEL=chrome bun run src/app.ts`. On Linux, add `--with-deps` to the Playwright install command if browser libraries are missing.
+
+## Prepare a briefing
+
+![Latest articles in date order with keywords, source links and the summary column hidden](docs/screenshots/latest-feed.png)
+
+*The first seven rows of a 20-article test feed. The counter shows 19 summaries ready. Hiding the column leaves generation running.*
+
+For a weekly review, start with the checked-in previous-week window. Use **AI Top 5** to identify five items for discussion. Review the links and impact claims, then export once the summary counter has finished.
+
+| Control | What changes |
+| --- | --- |
+| Show latest → Apply | Shows the newest N articles in the loaded feed. No AI request. |
+| Reset | Restores all loaded rows in date order. Reload the page to fetch a newer feed. |
+| AI Top 5 | Ranks the full stored selection, even after Apply. If ranking fails, the current selection stays visible. |
+| Hide / Show Summaries | Toggles the column. Background generation continues. |
+| Retry Summaries | Appears for failed articles in the selection and retries those IDs only. |
+| Export to Excel | Downloads `Security_News.xlsx` in the displayed order. Includes title, keywords, available summary, date and URL, even when the summary column is hidden. |
+| Open | Opens the publisher's article for verification. |
+
+### Read the summaries
+
+Enter **2** under **Show latest**, select **Apply**, then choose **Show Summaries** if the column is hidden.
+
+![Two selected articles with Issue, Impact and Action bullets next to each headline](docs/screenshots/article-summaries.png)
+
+*The toolbar now shows **Hide Summaries**. Exporting at this point downloads only these two rows. The screenshots use test data and AI-generated text.*
+
+A summary leads with **Issue** and adds **Impact** and **Action** when supported by the article. An empty field may mean the source supplied no recommendation. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
+
+## Contribute
+
+Create a branch from `develop`. Run the following checks after installing dependencies and Chromium. The browser test uses a local fixture and mocked API responses.
+
+```sh
+bunx tsc --noEmit
+bun test tests
+bun audit
+docker build -t security-news:local .
 ```
 
-Run the aggregator:
-```bash
-bun start
-```
-
----
-
-## ⚙️ Configuration
-
-The aggregator is configured using a `config.yml` file and environment variables.
-
-### config.yml Options
-
-| Parameter                  | Type                   | Required? | Default Value                          | Description |
-|---------------------------|------------------------|-----------|----------------------------------------|-------------|
-| **`feeds`**               | `array<string>`        | ✅ Yes    | *None*                                 | List of RSS feed sources. |
-| **`topics`**              | `array<string>`        | ✅ Yes    | *None*                                 | List of prioritized cybersecurity topics. |
-| **`data_period`**         | `string \| object`     | ✅ Yes    | *None*                                 | Defines article date range: `"today"`, `"this_week"`, `"previous_week"`, or a `range` object with `startDate` and `endDate`. Internally validated via `yamlSchema`. |
-| **`data_period.range.startDate`** | `string (YYYY-MM-DD)` | ❌ No | *None*         | Start date for custom range. |
-| **`data_period.range.endDate`**   | `string (YYYY-MM-DD)` | ❌ No | *None*         | End date for custom range. |
-| **`exclude_topics`**      | `array<string>`        | ❌ No     | `[]`                                   | Topics to exclude from results. |
-| **`max_articles`**        | `integer`              | ❌ No     | `20`                                   | Max number of articles per run. |
-| **`ai_model`**            | `string`               | ❌ No     | `"qwen/qwen3.8-27b"`     | Groq model for ranking and summaries. Set `GROQ_MODEL` to override it at runtime. |
-| **`refresh_rate_minutes`**| `integer`              | ❌ No     | `60`                                   | Interval between fetches (minutes). |
-| **`email_notifications`** | `object`               | ❌ No     | `enabled: false`                       | Email notification settings. |
-
-## 🌍 Environment Variables
-
-The following environment variables are required:
-
-```bash
-GROQ_API_KEY=<your_groq_api_key>
-UPSTASH_REDIS_REST_URL=<your_upstash_redis_url>
-UPSTASH_REDIS_REST_TOKEN=<your_upstash_redis_token>
-UPSTASH_REDIS_REST_KEY=<your_upstash_redis_key> # default: 'news'
-```
-
-If email notifications are enabled:
-```bash
-MAIL_HOST="<your_mail_provider>"
-MAIL_USERNAME="<your_mail>"
-MAIL_PASSWORD="<password>>"
-```
-
----
-
-## 🤝 Contribution
-
-Contributions are welcome! Feel free to open issues or submit pull requests.
-## Security checks
-
-Pull requests into `develop` and `master` run CodeQL for JavaScript/TypeScript and Actions workflows, GitHub Dependency Review for changed dependencies, and a Bun lockfile audit. Dependency Review and the audit fail on high or critical advisories. CodeQL uploads findings to GitHub code scanning. Configure a repository ruleset to require code scanning results if findings should block merges.
-
-Pushes to either branch require successful verification, CodeQL analysis and a dependency audit before publishing. The weekly schedule runs CodeQL and the audit on the default branch without publishing. Dependabot checks Bun, Docker and GitHub Actions weekly.
-
-Run `bun audit` locally to include all severity levels. Keep the Playwright package and Docker image versions aligned when upgrading.
+Open a pull request against `develop`. See [the release checklist](docs/operations.md) for what runs on a PR, what publishes an image and how to promote a tested change to `master`.
