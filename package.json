@@ -3,27 +3,31 @@
   "module": "src/app.ts",
   "type": "module",
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.12",
+    "@tailwindcss/cli": "4",
     "@types/bun": "^1.5.0",
     "@types/nodemailer": "^8.0.2",
     "knip": "^6.59.0",
+    "tailwindcss": "4",
     "typescript": "^7.1.2"
   },
   "scripts": {
-    "start": "bunx playwright install && bun run src/app.ts",
-    "dev": "bun run --watch src/app.ts",
+    "styles": "tailwindcss -i src/resources/feed.css -o src/resources/feed.min.css --minify",
+    "start": "bun run styles && bunx playwright install && bun run src/app.ts",
+    "dev": "bun run styles && bun run --watch src/app.ts",
     "lint": "biome lint src tests",
     "format": "biome format --write src tests",
     "check": "bun run lint && biome format src tests && knip && tsc --noEmit",
+    "screenshots": "bun run styles && bun tests/screenshots.ts",
     "eval:live": "bun tests/evalLive.ts",
-    "coverage": "bun test --coverage tests"
+    "coverage": "bun run styles && bun test --coverage tests"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.102",
     "@rowanmanning/feed-parser": "^2.1.5",
     "@upstash/redis": "^1.41.1",
     "ai": "^7.1.21",
-    "bootstrap": "^5.3.9",
     "croner": "^11.2.1",
     "ipaddr.js": "^2.5.0",
     "nodemailer": "^11.4.1",

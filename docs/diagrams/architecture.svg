@@ -36,7 +36,7 @@
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="382" fill="#253D53">Share concurrent Top 5 calls</text>
   <rect x="40" y="465" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="498" fill="#204E99">Browser</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="531" fill="#253D53">Render rows and poll status</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="531" fill="#253D53">Responsive feed · theme toggle</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="557" fill="#253D53">Export selected rows locally</text>
   <rect x="395" y="465" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="498" fill="#89500B">Summary queue</text>

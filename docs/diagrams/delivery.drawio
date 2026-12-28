@@ -20,7 +20,7 @@
         <mxCell id="checks1" vertex="1" parent="checks" value="Biome, Knip and TypeScript" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="checks2" vertex="1" parent="checks" value="Tests with coverage" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="checks2" vertex="1" parent="checks" value="Coverage and axe checks" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
         <mxCell id="security" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">

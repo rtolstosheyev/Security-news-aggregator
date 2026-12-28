@@ -21,10 +21,11 @@ Use Bun 1.5.0, a Groq API key and a writable Upstash Redis REST database. The ap
 
 2. Check the Redis key before starting. **Use a dedicated local key.** Refreshing the feed replaces the contents of that key. The example uses `news-local`. Without an override the application uses `news`.
 
-3. Install dependencies, install the browser and start Bun.
+3. Install dependencies, build the Tailwind stylesheet, install the browser and start Bun.
 
    ```sh
    bun install --frozen-lockfile
+   bun run styles
    bunx playwright install --only-shell chromium
    bun run src/app.ts
    ```
@@ -35,7 +36,7 @@ Open [the feed](http://localhost:3000/) as soon as the server starts. [Readiness
 
 ![Latest articles in date order with keywords, source links and the summary column hidden](docs/screenshots/latest-feed.png)
 
-*The first seven rows of a 20-article test feed. The counter shows 19 summaries ready. Hiding the column leaves generation running.*
+*The desktop view shows the publisher and date above each headline. Hiding summaries leaves generation running.*
 
 For a weekly review, start with the checked-in previous-week window. Use **AI Top 5** to identify five items for discussion. Review the links and impact claims, then export once the summary counter has finished.
 
@@ -47,7 +48,8 @@ For a weekly review, start with the checked-in previous-week window. Use **AI To
 | Hide / Show Summaries | Toggles the column. Background generation continues. |
 | Retry Summaries | Appears for failed articles in the selection and retries those IDs only. |
 | Export to Excel | Downloads `Security_News.xlsx` in the displayed order. Includes title, keywords, available summary, date and URL, even when the summary column is hidden. |
-| Open | Opens the publisher's article for verification. |
+| Article headline ↗ | Opens the publisher’s article in a new tab for verification. |
+| Moon icon | Switches between light and dark mode. The feed follows your system preference on first visit and saves your choice in this browser when storage is available. |
 
 ### Read the summaries
 
@@ -55,9 +57,22 @@ Enter **2** under **Show latest**, select **Apply**, then choose **Show Summarie
 
 ![Two selected articles with Issue, Impact and Action bullets next to each headline](docs/screenshots/article-summaries.png)
 
-*The toolbar now shows **Hide Summaries**. Exporting at this point downloads only these two rows. The screenshots use test data and AI-generated text.*
+*The toolbar now shows **Hide Summaries**. Exporting at this point downloads only these two rows. The screenshots use synthetic articles and example summaries.*
 
 A summary leads with **Issue** and adds **Impact** and **Action** when supported by the article. An empty field may mean the source supplied no recommendation. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
+
+### Mobile and keyboard navigation
+
+Below 900 pixels wide, each article stacks its headline, keywords and summary vertically. The download icon in the header exports the same spreadsheet as **Export to Excel** on desktop.
+
+Use **Tab** to reach **Skip to articles** at the top of the page, then press **Enter** to move past the toolbar. Use **Enter** to open a focused headline or activate a button. Changes to the selection, pending summaries and errors appear in status regions.
+
+<details>
+<summary>Preview the mobile feed in dark mode</summary>
+
+<img src="docs/screenshots/mobile-dark.png" width="320" alt="Mobile dark theme with two selected security stories, keyword tags and AI summary bullets">
+
+</details>
 
 ## Groq daily quota
 

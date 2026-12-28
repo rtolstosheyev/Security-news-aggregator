@@ -86,6 +86,14 @@ A refresh that ranks the feed once and generates 20 new summaries takes about **
 3. Keep using the cached feed while waiting. For a long cooldown, select **Retry Summaries** after the wait to retry only failed rows. Avoid repeatedly restarting the app or refreshing the full feed.
 4. To reduce future usage, lower `max_articles`, increase `refresh_rate_minutes` or set `USE_CACHED_FEED=1` for repeated local starts with a populated cache.
 
+## Build and verify the interface
+
+Run `bun run styles` after changing the [stylesheet](../src/resources/feed.css), page template or article components. Tailwind scans the HTML and component sources and writes the ignored `src/resources/feed.min.css` file. The server exposes it at `/feed.css`. If a page appears unstyled, rebuild and verify that URL returns CSS. For continuous edits, run `bun run styles --watch` in another terminal.
+
+The `start`, `dev` and `coverage` scripts build styles automatically. Direct runs of `bun run src/app.ts` or `bun test tests/controls.test.ts` need the stylesheet built first. Docker compiles it in a separate build stage and copies the result into the runtime image.
+
+[Browser tests](../tests/controls.test.ts) scan light and dark themes at 375 and 1280 pixels with axe, verify keyboard controls, check theme persistence and inspect exported values. Run `bun run screenshots` with Chromium installed to refresh the three README images using the local synthetic feed. Automated scans cover selected WCAG rules. Check reading order, announcements and focus manually with a screen reader before release.
+
 ## Reproduce the container locally
 
 After preparing a dedicated local `.env`, run these commands from the checkout. The [Dockerfile](../Dockerfile) uses the Playwright image, copies Bun from its official image and runs as `pwuser`. Leave `CHROMIUM_CHANNEL` unset for bundled Chromium. Set the internal port to 3000 for the container health check.
