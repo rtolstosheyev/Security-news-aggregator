@@ -17,7 +17,7 @@ The hosted Render deployment is for testing only. The production label below ide
 1. Open a PR into `develop`. Review the changes, automated tests, Docker build, dependency findings and code scanning results.
 2. After merge, check **Verify and publish** in GitHub Actions. A branch push runs verification and security checks before publishing to `ghcr.io/rtolstosheyev/security-news-aggregator`.
 3. Check that the Render service points to the intended image tag and has credentials to pull it. The workflow invokes that service's deploy hook. An accepted hook only confirms that Render received the request.
-4. Open the service's **Events** page. Match the deployment time and image digest to the publish job. Wait for **Live**, then check `/health`, article dates, AI Top 5, summary progress and an Excel download. Check for a newer deployment if the first one was canceled.
+4. Open the service's **Events** page. Match the deployment time and image digest to the publish job. Wait for **Live**, then check `/health/live`, `/health/ready`, article dates, AI Top 5, summary progress and an Excel download. Check for a newer deployment if the first one was canceled.
 5. Promote the tested changes with a PR from `develop` to `master`. A push to `master` builds a separate image for production. Repeat the checks against the production service.
 
 | Branch | Image tag | GitHub Actions secret | Render target | Redis key to configure |
@@ -57,7 +57,24 @@ curl -fsS http://localhost:3000/metrics
 
 Run `bun run check` for static checks, `bun run format` to apply formatting, and `bun run coverage` to inspect coverage of modules loaded by the tests. The browser test can use `CHROMIUM_CHANNEL=chrome bun run coverage` if Chrome is already installed.
 
+### Reading the counters
+
+Compare two samples from the same process. A decrease in `uptimeSeconds` indicates a restart. Use the [counter definitions](../src/telemetry.ts) when adding diagnostics.
+
+| Signal | How to interpret a change |
+| --- | --- |
+| `refreshes`, `refreshFailures`, `feedFailures` | One source can fail while a refresh succeeds. Check the host in `feed.failed` before investigating Redis. |
+| `rankingFallbacks`, `summaryFailures` | Check whether the published selection changed and which rows need a retry. |
+| `rateLimited` | A local request budget was exhausted. Check `ai.limited` separately for provider throttling. |
+| `aiCalls`, `inputTokens`, `outputTokens` | Successful calls and reported usage for this process. Failed attempts and other deployments can also consume provider quota. |
+
 ## Groq daily quota
+
+![Recovery paths for feed ranking, AI Top 5 and summary retries](diagrams/recovery.svg)
+
+[Editable recovery diagram](diagrams/recovery.drawio)
+
+The [quota handler](../src/services/quota.ts) shares a cooldown across ranking and summaries. It accepts a delay in seconds or an HTTP date from Groq, adds a one-second margin and falls back to 60 seconds if the deadline is unusable. A summary can wait up to 90 seconds and retry once after a 429. Longer waits leave failed rows for manual retry. Feed ranking and AI Top 5 skip the wait.
 
 Groq returned HTTP 429 at **100 of 100 requests per day (RPD)** for `qwen/qwen3.8-27b` in the test organization. This is an observed provider limit. Check [your Groq limits](https://console.groq.com/settings/limits) for the current model and plan. [Groq applies limits across the organization](https://console.groq.com/docs/rate-limits). Local, test and production processes using the same organization and model can consume the same quota even with separate Redis keys.
 
@@ -105,3 +122,4 @@ Open an editable source in [diagrams.net](https://app.diagrams.net/) using **Fil
 | Analyst workflow | [overview.drawio](diagrams/overview.drawio) | [SVG](diagrams/overview.svg) |
 | Runtime | [architecture.drawio](diagrams/architecture.drawio) | [SVG](diagrams/architecture.svg) |
 | CI and deployment | [delivery.drawio](diagrams/delivery.drawio) | [SVG](diagrams/delivery.svg) |
+| Groq recovery | [recovery.drawio](diagrams/recovery.drawio) | [SVG](diagrams/recovery.svg) |

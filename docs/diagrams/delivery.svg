@@ -1,51 +1,52 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 615" width="1080" height="615" role="img">
-  <title>From pull request to Render</title>
-  <desc>A pull request checks the change. Only a successful push to a deployment branch can publish an image.</desc>
+  <title>Checks, publication and deployment</title>
+  <desc>Pull requests stop after verification. A successful push to develop or master publishes an image for that branch.</desc>
   <rect width="1080" height="615" fill="#ffffff" />
   <defs>
     <marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
       <path d="M0 0 L8 4 L0 8 Z" fill="#526881" />
     </marker>
   </defs>
-  <text font-size="28" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="40" y="48" fill="#102E48">From pull request to Render</text>
-  <text font-size="17" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="40" y="79" fill="#415B72">A pull request checks the change. Only a successful push to a deployment branch can publish an image.</text>
+  <text font-size="28" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="40" y="48" fill="#102E48">Checks, publication and deployment</text>
+  <text font-size="17" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="40" y="79" fill="#415B72">Pull requests stop after verification. A successful push to develop or master publishes an image for that branch.</text>
   <rect x="40" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="148" fill="#204E99">Pull request</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="181" fill="#253D53">TypeScript, tests, Docker build</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="207" fill="#253D53">Dependency Review and scans</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="148" fill="#204E99">PR and push checks</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="181" fill="#253D53">Biome, Knip and TypeScript</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="207" fill="#253D53">Tests with coverage</text>
   <rect x="395" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="148" fill="#204E99">Push after merge</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="181" fill="#253D53">TypeScript, tests, Bun audit</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="207" fill="#253D53">CodeQL for code and workflows</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="148" fill="#204E99">Security checks</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="181" fill="#253D53">CodeQL and Bun audit</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="207" fill="#253D53">Weekly scans skip publication</text>
+  <rect x="750" y="115" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#89500B">Pull requests only</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">Dependency Review</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="207" fill="#253D53">Docker build without a push</text>
   <rect x="395" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="323" fill="#086557">Publish to GHCR</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">Build and push one image</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="382" fill="#253D53">Select tag by branch</text>
-  <rect x="750" y="290" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="323" fill="#89500B">master  /  stable</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Production Render hook</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Production service</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="323" fill="#086557">Verified push to GHCR</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">Branch tag and SHA tag</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="382" fill="#253D53">SBOM and minimal provenance</text>
   <rect x="40" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="323" fill="#086557">develop  /  latest</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="356" fill="#253D53">Test Render hook</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="382" fill="#253D53">Test service</text>
-  <rect x="750" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#204E99">Weekly checks</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">CodeQL and Bun audit</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="207" fill="#253D53">No deployment</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="356" fill="#253D53">Trigger test Render hook</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="382" fill="#253D53">Test key · news-test</text>
+  <rect x="750" y="290" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="323" fill="#89500B">master  /  stable</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Trigger production hook</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Production key · news</text>
   <rect x="40" y="465" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="498" fill="#086557">Test Redis key</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="531" fill="#253D53">news-test</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="557" fill="#253D53">Verify the test feed</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="498" fill="#086557">Check test rollout</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="531" fill="#253D53">Confirm digest and Live status</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="557" fill="#253D53">Check readiness and export</text>
   <rect x="750" y="465" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="498" fill="#89500B">Production Redis key</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="531" fill="#253D53">news</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="557" fill="#253D53">Verify the production feed</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="498" fill="#89500B">Check production</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="531" fill="#253D53">Confirm digest and Live status</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="557" fill="#253D53">Check freshness and metrics</text>
   <path stroke-width="2" marker-end="url(#tip)" d="M330 173.0 L395 173.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M685 173.0 L750 173.0" stroke="#526881" />
   <path stroke-width="2" marker-end="url(#tip)" d="M540.0 231 L540.0 290" stroke="#526881" />
-  <path stroke-width="2" marker-end="url(#tip)" d="M685 348.0 L750 348.0" stroke="#526881" />
   <path stroke-width="2" marker-end="url(#tip)" d="M395 348.0 L330 348.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M685 348.0 L750 348.0" stroke="#526881" />
   <path stroke-width="2" marker-end="url(#tip)" d="M185.0 406 L185.0 465" stroke="#526881" />
   <path stroke-width="2" marker-end="url(#tip)" d="M895.0 406 L895.0 465" stroke="#526881" />
 </svg>

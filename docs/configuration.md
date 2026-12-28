@@ -4,6 +4,16 @@
 
 The app reads [config.yaml](../config.yaml) from the working directory on startup. Restart after editing it. The Docker image includes this file, so rebuild the image for YAML changes. The [Zod schema](../src/configs/schema.ts) defines the accepted keys.
 
+## Startup check
+
+After installing dependencies and setting the [environment](#environment), run this from the repository root to exercise the same validation as the server. It reads local settings without starting a refresh, sending email or spending model quota.
+
+```sh
+bun -e 'await import("./src/configs/configProvider.ts"); console.log("Configuration valid")'
+```
+
+Correct any reported fields before restarting. This check covers the shape of the settings. Verify Redis access separately with `/health/ready` and check the first ranking in the logs to confirm Groq access.
+
 ## Choose a review window
 
 The repository currently checks BleepingComputer, Security Magazine, Hacker News, Cyber Security News and The Hacker News. Each refresh reads the items still present in those feeds. A historical range cannot recover stories that a publisher has removed.

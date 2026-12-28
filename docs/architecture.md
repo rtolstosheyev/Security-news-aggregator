@@ -12,10 +12,10 @@ The system answers two different questions. **What should we read this week?** A
 
 1. **Collect.** The [refresh worker](../src/workers/newsFetcher.ts) reads the configured feeds in sequence. The [parser](../src/services/feedService.ts) skips undated and out-of-window entries. A feed that fails to parse contributes no items. The worker continues with the remaining feeds.
 2. **Identify.** The [data layer](../src/dao/db.ts) hashes the URL, a hyphen and the title with SHA-256. A repeated URL and title produce the same article ID. A changed headline or a different URL produces another ID. For duplicates, the in-window cached record wins so its summary survives.
-3. **Select.** The worker sorts candidates newest first. The [AI service](../src/services/aiService.ts) sends numbered titles, topics and exclusions to Groq. It maps the returned numbers back to known articles, attaches keywords and removes repeated IDs. The short numbers are valid only for that request.
+3. **Select.** The [selection logic](../src/workers/selection.ts) orders candidates newest first. If collection produces no eligible stories, the worker leaves Redis untouched. The [AI service](../src/services/aiService.ts) sends numbered titles, topics and exclusions to Groq. It maps the returned numbers back to known articles, attaches keywords and removes repeated IDs. The short numbers are valid only for that request.
 4. **Publish.** The [news service](../src/services/newsService.ts) replaces the Redis hash with the ranked selection. The home page sorts the stored articles by publication date. A new AI Top 5 request ranks this stored set and preserves the model's order. It cannot retrieve a story omitted by the refresh.
-5. **Summarize.** The [queue](../src/workers/summaryMaker.ts) skips stored summaries. For each missing summary, [Playwright](../src/services/scrapingService.ts) opens the article and extracts up to 12,000 characters from the first matching content element or the body. Groq receives that text. The [formatter](../src/services/summaryFormat.ts) requires an issue, omits empty optional fields and stores the result as newline-separated bullets.
-6. **Display.** The [server](../src/app.ts) renders the initial table. The [browser script](../src/resources/script.js) polls for pending summaries about every four seconds, updates cells by ID and builds the Excel file locally. Reload to pick up a changed article list.
+5. **Summarize.** The [queue](../src/workers/summaryMaker.ts) skips stored summaries. For each missing summary, the [scraper](../src/services/scrapingService.ts) downloads HTML through the outbound client. Playwright reads the document offline and extracts up to 12,000 characters from the first matching content element or the body. Groq receives that text. The [formatter](../src/services/summaryFormat.ts) requires an issue, omits empty optional fields and stores the result as newline-separated bullets.
+6. **Display.** The [HTTP handler](../src/http.ts) renders the initial table. The [browser script](../src/resources/script.js) polls for pending summaries about every four seconds, updates cells by ID and builds the Excel file locally. Reload to pick up a changed article list.
 
 For example, if two feeds publish the same URL with the same title, the worker keeps one record. When an analyst applies a limit of three and then requests AI Top 5, the ranking considers the entire stored feed. The export contains the returned ranked selection.
 
@@ -28,9 +28,9 @@ For example, if two feeds publish the same URL with the same title, the worker k
 | AI Top 5 | Bun process | Cached by the ordered list of stored IDs. A different list or a restart causes a new ranking. |
 | Visible rows and column visibility | Browser tab | Apply, Reset and Show/Hide operate on the loaded rows. The initial `?count=3` query limits the view. |
 
-The HTTP listener starts before the first refresh. An empty page checks readiness while the refresh runs. Later refreshes wait for queued writes and skip overlapping timer ticks. A failed ranking or empty model result leaves the previous feed intact. Without cached data, the app uses recent candidates instead. If there are no candidates, it leaves storage unchanged.
+The [entry point](../src/app.ts) connects the HTTP handler and background workers to the same repository. The HTTP listener starts before the first refresh. With `USE_CACHED_FEED=1`, a populated cache skips the initial collection. Scheduled refreshes still run. An empty page checks readiness while the refresh runs. Later refreshes wait for queued writes and skip overlapping timer ticks. A failed ranking or empty model result leaves the previous feed intact. Without cached data, the app uses recent candidates instead. If there are no candidates, it leaves storage unchanged.
 
-A Redis script writes a temporary hash and atomically renames it over the live key. A failed staging write leaves the current feed intact. A process-local queue cannot coordinate separate instances. Use one writer per key unless you add distributed coordination.
+Invalid cached records are skipped and logged as `cache.invalid_record`. If none remain readable, readiness fails. A Redis script writes a temporary hash and atomically renames it over the live key. A failed staging write leaves the current feed intact. A process-local queue cannot coordinate separate instances. Use one writer per key unless you add distributed coordination.
 
 ## HTTP interface
 
@@ -43,7 +43,7 @@ A Redis script writes a temporary hash and atomically renames it over the live k
 | `GET /metrics` | Aggregate JSON counters and queue totals | Process-local values reset on restart. |
 | `GET /health` or `GET /health/live` | JSON with `status` and `timestamp` | Tests the HTTP listener only. |
 | `POST /api/top` | Ordered JSON array of up to five IDs | HTTP 503 on an incomplete or failed ranking. The UI keeps its selection. |
-| `GET /api/summaries` | Object keyed by article ID with `status` and optional `summary` | Snapshot of this process. |
+| `GET /api/summaries` | Object keyed by article ID with `status` and optional `summary` | Snapshot of this process. The `X-Feed-Refreshing` header reports whether a refresh is running. |
 | `POST /api/summaries` | Updated snapshot after queuing failed IDs | HTTP 400 unless the array contains 1–100 lowercase 64-character hexadecimal IDs and 409 during a refresh. Unknown or already active IDs are ignored. |
 
 Inspect the current state from a local instance.
@@ -64,6 +64,8 @@ curl -fsS http://localhost:3000/api/summaries \
 ## Trust boundaries
 
 The [outbound client](../src/services/publicWeb.ts) accepts HTTP and HTTPS on default ports. It resolves public IPv4 addresses, pins the connection to a checked address and checks each redirect. The limits are four redirects, 15 seconds and 5 MiB per download. Chromium reads the fetched HTML offline with page scripts disabled. Publishers that require JavaScript, an IPv6-only connection or interactive verification may lack summaries.
+
+The handler serves an allowlist of static assets. Its content security policy restricts scripts to the same origin and blocks framing. POST requests marked `Sec-Fetch-Site: cross-site` receive HTTP 403. Clients can omit that header, so these checks cannot identify callers.
 
 The service sends extracted text to a third-party model. Review source URLs and data-sharing requirements before adding feeds. Treat model output as a reading aid. Verify versions, exploitation claims and mitigations at the original link. The app has no built-in authentication for these endpoints. Restrict access at the hosting layer if the feed is private or AI usage must be controlled.
 

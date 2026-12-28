@@ -11,7 +11,7 @@ Turn several cybersecurity RSS feeds into a short briefing for a security team. 
 
 ## Run locally
 
-Use Bun 1.5.0, a Groq API key and a writable Upstash Redis REST database. The application opens external articles in headless Chromium. Run commands from the repository root.
+Use Bun 1.5.0, a Groq API key and a writable Upstash Redis REST database. The app downloads article HTML and reads it offline in headless Chromium with page scripts disabled. Run commands from the repository root.
 
 1. Copy the example and fill in the three blank values. Keep an existing `.env` if you have one.
 
@@ -65,7 +65,15 @@ Our test organization reached **100 requests per day (RPD)** for `qwen/qwen3.8-2
 
 If AI features pause, check [the quota and retry guide](docs/operations.md#groq-daily-quota) before retrying.
 
+## Upgrading an existing deployment
+
+1. [Validate the configuration](docs/configuration.md#startup-check) before rebuilding. Rename `excluded_topics` to `exclude_topics` in older YAML files.
+2. Check [readiness and refresh outcomes](docs/operations.md#monitor-the-running-process) after deployment. A ready instance can still be serving yesterday’s feed.
+3. If summaries stall, follow the [Groq recovery diagram](docs/operations.md#groq-daily-quota). Saved summaries remain available during a cooldown.
+
 ## Contribute
+
+See the [engineering roadmap](docs/roadmap.md) for proposed improvements and ways to verify them.
 
 Create a branch from `develop`. Run the following checks after installing dependencies and Chromium. The browser test uses a local fixture and mocked API responses.
 

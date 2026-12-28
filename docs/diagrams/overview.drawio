@@ -1,104 +1,104 @@
 <?xml version='1.0' encoding='utf-8'?>
 <mxfile host="app.diagrams.net">
-  <diagram name="From five feeds to a security briefing" id="feed-overview">
+  <diagram name="Review a security briefing" id="feed-overview">
     <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1080" pageHeight="435" background="#FFFFFF">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="title" vertex="1" parent="1" value="From five feeds to a security briefing" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=28;fontColor=#102E48;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="title" vertex="1" parent="1" value="Review a security briefing" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=28;fontColor=#102E48;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="40" y="20" width="1000" height="36" />
         </mxCell>
-        <mxCell id="sub" vertex="1" parent="1" value="Use the date window to narrow the feed, then choose recency or relevance for the review." style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=17;fontColor=#415B72;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="sub" vertex="1" parent="1" value="Use the same feed to answer two questions. What is recent, and what is most relevant to the team?" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=17;fontColor=#415B72;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="40" y="62" width="1000" height="25" />
         </mxCell>
-        <mxCell id="rss" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
+        <mxCell id="feed" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="40" y="115" width="290" height="116" />
         </mxCell>
-        <mxCell id="rss0" vertex="1" parent="rss" value="1   Collect" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="feed0" vertex="1" parent="feed" value="Open the feed" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="rss1" vertex="1" parent="rss" value="RSS feeds and links" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="feed1" vertex="1" parent="feed" value="Read published articles" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="rss2" vertex="1" parent="rss" value="Filter by publication date" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="feed2" vertex="1" parent="feed" value="First load checks readiness" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
-        <mxCell id="rank" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+        <mxCell id="latest" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="395" y="115" width="290" height="116" />
         </mxCell>
-        <mxCell id="rank0" vertex="1" parent="rank" value="2   Curate" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="latest0" vertex="1" parent="latest" value="Apply a count" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="rank1" vertex="1" parent="rank" value="Groq ranks article titles" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="latest1" vertex="1" parent="latest" value="Show the newest N articles" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="rank2" vertex="1" parent="rank" value="Redis stores up to 20 by default" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="latest2" vertex="1" parent="latest" value="No model request" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
-        <mxCell id="feed" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
-          <mxGeometry as="geometry" x="750" y="115" width="290" height="116" />
-        </mxCell>
-        <mxCell id="feed0" vertex="1" parent="feed" value="3   Review" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
-        </mxCell>
-        <mxCell id="feed1" vertex="1" parent="feed" value="Apply shows recent stories" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
-        </mxCell>
-        <mxCell id="feed2" vertex="1" parent="feed" value="AI Top 5 ranks the full feed" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
-        </mxCell>
-        <mxCell id="result" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
-          <mxGeometry as="geometry" x="750" y="285" width="290" height="116" />
-        </mxCell>
-        <mxCell id="result0" vertex="1" parent="result" value="4   Read or export" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
-        </mxCell>
-        <mxCell id="result1" vertex="1" parent="result" value="Open the original source" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
-        </mxCell>
-        <mxCell id="result2" vertex="1" parent="result" value="Download selected rows as XLSX" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
-        </mxCell>
-        <mxCell id="summary" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
-          <mxGeometry as="geometry" x="395" y="285" width="290" height="116" />
-        </mxCell>
-        <mxCell id="summary0" vertex="1" parent="summary" value="Background summaries" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
-        </mxCell>
-        <mxCell id="summary1" vertex="1" parent="summary" value="Playwright reads article text" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
-        </mxCell>
-        <mxCell id="summary2" vertex="1" parent="summary" value="Groq extracts short bullets" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
-          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
-        </mxCell>
-        <mxCell id="input" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
+        <mxCell id="top" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="40" y="285" width="290" height="116" />
         </mxCell>
-        <mxCell id="input0" vertex="1" parent="input" value="Team preferences" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="top0" vertex="1" parent="top" value="AI Top 5" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="input1" vertex="1" parent="input" value="Topics and exclusions" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="top1" vertex="1" parent="top" value="Rank the full stored feed" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="input2" vertex="1" parent="input" value="Date range and article limit" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="top2" vertex="1" parent="top" value="Reuse a cached ranking" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
-        <mxCell id="edge0" parent="1" source="rss" target="rank" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+        <mxCell id="read" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="395" y="285" width="290" height="116" />
+        </mxCell>
+        <mxCell id="read0" vertex="1" parent="read" value="Check the source" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="read1" vertex="1" parent="read" value="Show or hide summary bullets" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="read2" vertex="1" parent="read" value="Open the original article" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="export" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="750" y="285" width="290" height="116" />
+        </mxCell>
+        <mxCell id="export0" vertex="1" parent="export" value="Export to Excel" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="export1" vertex="1" parent="export" value="Keep the current row order" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="export2" vertex="1" parent="export" value="Include available summaries" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="reset" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="750" y="115" width="290" height="116" />
+        </mxCell>
+        <mxCell id="reset0" vertex="1" parent="reset" value="Reset the selection" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="reset1" vertex="1" parent="reset" value="Restore all loaded rows" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="reset2" vertex="1" parent="reset" value="Keep cached summaries" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="edge0" parent="1" source="feed" target="latest" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge1" parent="1" source="rank" target="feed" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+        <mxCell id="edge1" parent="1" source="feed" target="top" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge2" parent="1" source="feed" target="result" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+        <mxCell id="edge2" parent="1" source="latest" target="reset" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge3" parent="1" source="rank" target="summary" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
+        <mxCell id="edge3" parent="1" source="latest" target="read" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge4" parent="1" source="summary" target="result" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+        <mxCell id="edge4" parent="1" source="top" target="read" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="edge5" parent="1" source="input" target="rss" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=0.5;exitY=0;entryX=0.5;entryY=1;">
+        <mxCell id="edge5" parent="1" source="read" target="export" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
           <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
