@@ -59,6 +59,12 @@ Enter **2** under **Show latest**, select **Apply**, then choose **Show Summarie
 
 A summary leads with **Issue** and adds **Impact** and **Action** when supported by the article. An empty field may mean the source supplied no recommendation. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
 
+## Groq daily quota
+
+Our test organization reached **100 requests per day (RPD)** for `qwen/qwen3.8-27b`. Your limit may differ. Feed ranking, uncached AI Top 5 requests and new summaries share the budget. Reading cached summaries, filtering rows and exporting to Excel use no AI requests.
+
+If AI features pause, check [the quota and retry guide](docs/operations.md#groq-daily-quota) before retrying.
+
 ## Contribute
 
 Create a branch from `develop`. Run the following checks after installing dependencies and Chromium. The browser test uses a local fixture and mocked API responses.

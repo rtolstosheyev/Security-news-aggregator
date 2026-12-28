@@ -57,6 +57,17 @@ curl -fsS http://localhost:3000/metrics
 
 Run `bun run check` for static checks, `bun run format` to apply formatting, and `bun run coverage` to inspect coverage of modules loaded by the tests. The browser test can use `CHROMIUM_CHANNEL=chrome bun run coverage` if Chrome is already installed.
 
+## Groq daily quota
+
+Groq returned HTTP 429 at **100 of 100 requests per day (RPD)** for `qwen/qwen3.8-27b` in the test organization. This is an observed provider limit. Check [your Groq limits](https://console.groq.com/settings/limits) for the current model and plan. [Groq applies limits across the organization](https://console.groq.com/docs/rate-limits). Local, test and production processes using the same organization and model can consume the same quota even with separate Redis keys.
+
+A refresh that ranks the feed once and generates 20 new summaries takes about **21 requests** before retries. An uncached AI Top 5 ranking adds one more. Reusing saved summaries reduces this cost. The app's per-minute request limits are separate from Groq's daily budget.
+
+1. Check the provider error for `RPD`. A 429 can also indicate a shorter request or token limit.
+2. Check `aiRetryAfterSeconds` at `/metrics`. This is the current process's cooldown, not the remaining daily allowance. The `aiCalls` counter includes only successful calls since startup. Restarting the process does not restore provider quota.
+3. Keep using the cached feed while waiting. For a long cooldown, select **Retry Summaries** after the wait to retry only failed rows. Avoid repeatedly restarting the app or refreshing the full feed.
+4. To reduce future usage, lower `max_articles`, increase `refresh_rate_minutes` or set `USE_CACHED_FEED=1` for repeated local starts with a populated cache.
+
 ## Reproduce the container locally
 
 After preparing a dedicated local `.env`, run these commands from the checkout. The [Dockerfile](../Dockerfile) uses the Playwright image, copies Bun from its official image and runs as `pwuser`. Leave `CHROMIUM_CHANNEL` unset for bundled Chromium. Set the internal port to 3000 for the container health check.
