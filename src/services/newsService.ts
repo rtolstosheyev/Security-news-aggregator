@@ -23,8 +23,8 @@ export class NewsService {
         return complete(news, topicsJoined, excludeTopicsJoined, limit, aiModel, reducedTemplate);
     }
 
-    async getRelevantNews(excluded_topics: string, topics: string, number: number, aiModel: string): Promise<News[]> {
-        return await complete(await this.getNews(), topics, excluded_topics, number, aiModel, initTemplate);
+    async getRelevantNews(candidates: News[], excluded_topics: string, topics: string, number: number, aiModel: string): Promise<News[]> {
+        return await complete(candidates, topics, excluded_topics, Math.min(number, candidates.length), aiModel, initTemplate);
     }
 
     async saveNews(news: News[]): Promise<void> {
