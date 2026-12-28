@@ -9,7 +9,7 @@ Exclude news items related to: ${irrelevantTopics}
 
 Select the top ${newsItemLimit} relevant items.
 
-Return only their IDs.
+Return their IDs as strings and keywords for each item.
 `;
 
 export const reducedTemplate = (news: string, topics: string, irrelevantTopics: string, newsItemLimit: number) => `
@@ -19,7 +19,8 @@ Relevant Topics: ${topics}
 
 News: ${news}
 
-Give exactly ${newsItemLimit} news items.
+Exclude items related to: ${irrelevantTopics}
+Rank exactly ${newsItemLimit} news items from most to least relevant.
 
-Return only their IDs.
+Return their IDs as strings and keywords for each item.
 `;

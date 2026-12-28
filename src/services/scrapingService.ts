@@ -18,7 +18,7 @@ const summarySchema = z.object({
 });
 
 export async function enrichNewsWithSummaries(newsItems: News[]): Promise<News[]> {
-    const browser = await chromium.launch({ headless: true });
+    const browser = await chromium.launch({ headless: true, channel: process.env.CHROMIUM_CHANNEL });
     const context = await browser.newContext({
         userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36',
         viewport: { width: 1280, height: 720 },
@@ -41,6 +41,7 @@ export async function enrichNewsWithSummaries(newsItems: News[]): Promise<News[]
             await page.waitForTimeout(CONFIG.request_rate_mseconds);
             const { data } = await scraper.run(page, summarySchema, {
                 format: "text",
+                maxTokens: 384,
                 prompt: "Give me a 3-sentence summary (blurb) of the following article.",
             });
 

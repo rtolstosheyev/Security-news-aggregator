@@ -2,7 +2,8 @@ import { NewsComponent } from "./resources/components/News.tsx";
 import { getNews, reduceNews, processor } from "./workers/newsFetcher.ts";
 import { fetchNSummary, fetchSummary } from "./workers/summaryMaker.ts";
 import { REFRESH_RATE_MINUTES } from "./configs/configProvider.ts";
-import type { News } from "./dao/db.ts";
+let ranking: { key: string, ids: string[] } | undefined;
+const summaries = new Map<string, Promise<string | undefined>>();
 
 const entry = await Bun.file('src/resources/index.html').text();
 const [part1, part2] = entry.split("<!--entry-->");
@@ -25,47 +26,44 @@ const server = Bun.serve({
             });
         }
 
-        // Main page with news
         if (path === "/") {
-            const count = parseInt(url.searchParams.get("count") || "0");
-            const isSummary = url.searchParams.get("summary") === "true";
-
-            const readableStream = new ReadableStream({
-                async start(controller) {
-                    try {
-                        controller.enqueue(part1);
-                        controller.enqueue(`<tbody id="news-body">`);
-                        controller.enqueue(`<tr id="loader"><td>Loading...</td></tr>`);
-
-                        let news: News[] = [];
-                        news = count >= 5 ? await reduceNews(count) : await getNews();
-                        if (isSummary && news.length >= 5) {
-                            news = await fetchNSummary(news);
-                        }
-
-                        const html = NewsComponent({ news }, isSummary);
-
-                        controller.enqueue(html.join(''));
-                        controller.enqueue(`<script>document.getElementById("loader").remove();</script>`);
-                        controller.enqueue(`<script>document.getElementById("newsCount").value = ${html.length};</script>`);
-                        controller.enqueue(`</tbody>`);
-                        controller.enqueue(part2);
-                        controller.close();
-                    } catch (error) {
-                        console.error("Stream error:", error);
-                        controller.enqueue(`<tr><td colspan="100%">Error loading news.</td></tr>`);
-                        controller.enqueue(part2);
-                        controller.close();
-                    }
-                }
+            const rows = NewsComponent({ news: await getNews() }, false);
+            return new Response(part1 + rows.join("") + part2, {
+                headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
             });
+        }
 
-            return new Response(readableStream, {
-                headers: {
-                    "Content-Type": "text/html",
-                    "Cache-Control": "no-cache",
-                },
-            });
+        if (req.method === "POST" && path === "/api/top") {
+            const news = await getNews();
+            const key = JSON.stringify(news.map(item => item.id));
+            if (ranking?.key === key) return Response.json(ranking.ids);
+            try {
+                const ids = (await reduceNews(5)).map(item => item.id);
+                if (ids.length !== Math.min(news.length, 5)) throw new Error("Incomplete ranking");
+                ranking = { key, ids };
+                return Response.json(ids);
+            } catch {
+                return new Response("Ranking unavailable", { status: 503 });
+            }
+        }
+
+        if (req.method === "POST" && path === "/api/summary") {
+            const id = url.searchParams.get("id");
+            const item = (await getNews()).find(article => article.id === id);
+            if (!item) return new Response("Article unavailable", { status: 404 });
+            if (item.summary) return Response.json(item.summary);
+            let pending = summaries.get(item.id);
+            if (!pending) {
+                pending = fetchNSummary([item])
+                    .then(items => items[0]?.summary)
+                    .finally(() => summaries.delete(item.id));
+                summaries.set(item.id, pending);
+            }
+            try {
+                return Response.json(await pending ?? null);
+            } catch {
+                return new Response("Summary unavailable", { status: 503 });
+            }
         }
 
         // Static files from /src/resources/*

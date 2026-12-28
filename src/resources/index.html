@@ -27,20 +27,19 @@
             <div class="col p-3 xs-12">
                 <h1 class="text-center mb-4 text-dark">🔐 Latest Cybersecurity News 🧑‍💻</h1>
 
-                <div class="d-flex justify-content-between"
-                    style="margin-bottom: 1rem; display: flex; align-items: center;">
-                    <div>
-                        <label for="newsCount">Select number of news to display:</label>
-                        <input type="number" id="newsCount" min="5" step="1" style="width: 100px;" />
-                    </div>
-                    <div>
-                        <button id="applyFilter" class="btn btn-primary">Apply</button>
-                        <button id="resetFilter" class="btn btn-secondary">Reset</button>
-                        <button id="top5" class="btn-danger">TOP 5</button>
-                        <button id="getSummary" class="btn btn-info" style="display: none;">Get News Summary</button>
-                        <button id="exportExcel" class="btn btn-success" style="display: none;">Export to Excel</button>
-                    </div>
-                </div>
+                <form id="filters" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px">
+                    <label for="newsCount">Show latest</label>
+                    <input type="number" id="newsCount" required min="1" step="1" style="width:80px;padding:6px" />
+                    articles
+                    <button id="applyFilter" class="btn btn-primary">Apply</button>
+                    <button type="button" id="resetFilter" class="btn btn-default" disabled>Reset</button>
+                    <button type="button" id="topNews" class="btn btn-warning" style="margin-left:auto">★ AI Top 5</button>
+                    <button type="button" id="getSummary" class="btn btn-info">Generate Summaries</button>
+                    <button type="button" id="exportExcel" class="btn btn-success">Export to Excel</button>
+                </form>
+                <p role="status" style="margin:16px">
+                    <strong id="counter"></strong> <span id="status"></span>
+                </p>
 
                 <table id="newsTable"
                     class="table table-fixed table-striped table-bordered table-hover table-responsive">
@@ -61,7 +60,7 @@
             </div>
         </div>
     </div>
-    <script src="./script.js"></script>
+    <script src="./script.js?v=3"></script>
 </body>
 
 </html>
