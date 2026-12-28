@@ -6,6 +6,12 @@
 
 [Editable delivery diagram](diagrams/delivery.drawio) · [CI workflow](../.github/workflows/ci.yml) · [Reusable deployment workflow](../.github/workflows/deploy.yml)
 
+## Render availability
+
+The hosted Render deployment is for testing only. The production label below identifies the release path and does not guarantee continuous availability.
+
+[Render Free web services](https://render.com/docs/free) sleep after 15 minutes without incoming traffic. While the process is asleep, scheduled feed refreshes, summary generation and email jobs cannot run. After an idle period, allow time for startup, then check `/health` and the article dates. Use an always-on instance if scheduled work must run without visitors.
+
 ## Release checklist
 
 1. Open a PR into `develop`. Review the changes, automated tests, Docker build, dependency findings and code scanning results.

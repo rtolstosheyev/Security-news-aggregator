@@ -2,6 +2,9 @@
 
 Turn several cybersecurity RSS feeds into a short briefing for a security team. The app collects articles for a chosen date range, ranks their titles against your topics and generates short summaries in the background. Readers can inspect original sources and export a selection to Excel.
 
+> [!NOTE]
+> **The Render deployment is for testing only.** [Render Free web services](https://render.com/docs/free) go to sleep after 15 minutes without incoming traffic. The first visit after a quiet period can take longer while the service starts up.
+
 ![Five feeds become a curated list, background summaries and a downloadable briefing](docs/diagrams/overview.svg)
 
 [Edit the overview in Draw.io](docs/diagrams/overview.drawio) · [Configuration](docs/configuration.md) · [Architecture and API](docs/architecture.md) · [Deployment and troubleshooting](docs/operations.md)
