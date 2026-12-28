@@ -25,7 +25,7 @@
   <rect x="395" y="285" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="318" fill="#204E99">Check the source</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="351" fill="#253D53">Show or hide summary bullets</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="377" fill="#253D53">Open the original article</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="377" fill="#253D53">Open the linked headline</text>
   <rect x="750" y="285" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="318" fill="#086557">Export to Excel</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="351" fill="#253D53">Keep the current row order</text>

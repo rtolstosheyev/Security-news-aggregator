@@ -56,7 +56,7 @@
         <mxCell id="read1" vertex="1" parent="read" value="Show or hide summary bullets" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="read2" vertex="1" parent="read" value="Open the original article" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="read2" vertex="1" parent="read" value="Open the linked headline" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
         <mxCell id="export" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">

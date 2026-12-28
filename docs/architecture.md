@@ -19,6 +19,12 @@ The system answers two different questions. **What should we read this week?** A
 
 For example, if two feeds publish the same URL with the same title, the worker keeps one record. When an analyst applies a limit of three and then requests AI Top 5, the ranking considers the entire stored feed. The export contains the returned ranked selection.
 
+## Feed interface
+
+The [article component](../src/resources/components/News.tsx) renders the publisher, date, linked headline and keyword tags. Both layouts use the same rows. The [Tailwind stylesheet](../src/resources/feed.css) stacks each row below 900 pixels. The browser builds Excel rows from the selected headlines, tags, summary text, dates and original links, including summaries hidden by the reader.
+
+The [theme script](../src/resources/theme.js) runs before the stylesheet loads. It reads the saved preference or checks the system color scheme. The browser loads the stylesheet, scripts and Excel writer from the app itself. Changing the theme requires no API call.
+
 ## What survives a restart?
 
 | State | Location | Lifetime |
@@ -26,6 +32,7 @@ For example, if two feeds publish the same URL with the same title, the worker k
 | Published articles | Upstash Redis hash | Each article ID maps to JSON with title, URL, publication timestamp, keywords and optional summary. Refresh replaces the selection. |
 | Summary progress | Bun process | Each ID is queued, generating, ready or failed. Restart reconstructs the queue from Redis and retries missing work. |
 | AI Top 5 | Bun process | Cached by the ordered list of stored IDs. A different list or a restart causes a new ranking. |
+| Theme | Browser local storage | The `feed-theme` key stores light or dark across visits. If storage is unavailable, the toggle lasts until reload. |
 | Visible rows and column visibility | Browser tab | Apply, Reset and Show/Hide operate on the loaded rows. The initial `?count=3` query limits the view. |
 
 The [entry point](../src/app.ts) connects the HTTP handler and background workers to the same repository. The HTTP listener starts before the first refresh. With `USE_CACHED_FEED=1`, a populated cache skips the initial collection. Scheduled refreshes still run. An empty page checks readiness while the refresh runs. Later refreshes wait for queued writes and skip overlapping timer ticks. A failed ranking or empty model result leaves the previous feed intact. Without cached data, the app uses recent candidates instead. If there are no candidates, it leaves storage unchanged.

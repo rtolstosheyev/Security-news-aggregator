@@ -20,6 +20,22 @@ function articleId(row: HTMLTableRowElement) {
     return required(row.dataset.id);
 }
 
+const theme = byId("theme", HTMLButtonElement);
+function reflectTheme() {
+    const dark = document.documentElement.classList.contains("dark");
+    theme.setAttribute("aria-pressed", String(dark));
+    theme.title = dark ? "Switch to light mode" : "Switch to dark mode";
+}
+reflectTheme();
+theme.onclick = () => {
+    const dark = document.documentElement.classList.toggle("dark");
+    reflectTheme();
+    try {
+        localStorage.setItem("feed-theme", dark ? "dark" : "light");
+    } catch {
+        /* Storage may be disabled. */
+    }
+};
 const table = byId("newsTable", HTMLTableElement);
 const body = required(table.tBodies[0]);
 const summaryHeader = required(table.tHead?.rows[0]?.cells[2]);
@@ -43,6 +59,7 @@ let operation: AbortController | undefined;
 
 function controls() {
     const empty = !articles.length;
+    byId("feed", HTMLElement).hidden = empty;
     input.disabled = byId("applyFilter", HTMLButtonElement).disabled = excel.disabled = empty;
     reset.disabled = !ranked && selected.length === articles.length;
     topButton.disabled = empty || ranked || !!operation;
@@ -238,11 +255,11 @@ excel.onclick = async () => {
     const data = [["Title", "Keywords", "Summary", "Date", "URL"]];
     for (const { cells } of selected) {
         data.push([
-            required(cells[0]).textContent.trim(),
+            required(cells[0]?.querySelector(".title")).textContent.trim(),
             [...required(cells[1]).children].map((el) => el.textContent).join(", "),
             required(cells[2]).textContent.trim(),
-            required(cells[3]).textContent.trim(),
-            required(cells[5]).textContent.trim(),
+            required(cells[0]?.querySelector("time")).textContent.trim(),
+            required(cells[0]?.querySelector("a")?.getAttribute("href")),
         ]);
     }
     try {

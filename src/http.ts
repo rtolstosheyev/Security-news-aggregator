@@ -7,7 +7,8 @@ import { counters, log } from "./telemetry";
 import type { SummaryQueue } from "./workers/summaryMaker";
 
 const assets = new Map([
-    ["/bootstrap.min.css", "node_modules/bootstrap/dist/css/bootstrap.min.css"],
+    ["/feed.css", "src/resources/feed.min.css"],
+    ["/theme.js", "src/resources/theme.js"],
     ["/write-excel-file.min.js", "node_modules/write-excel-file/bundle/write-excel-file.min.js"],
 ]);
 interface Services {
@@ -75,7 +76,7 @@ export async function createHandler({ read, rank, summaries, state }: Services) 
             });
         }
         if (get && path === "/") {
-            const rows = NewsComponent({ news: await read() }, false);
+            const rows = NewsComponent({ news: await read() });
             return new Response(before + rows.join("") + after, {
                 headers: { "Content-Type": "text/html; charset=utf-8" },
             });

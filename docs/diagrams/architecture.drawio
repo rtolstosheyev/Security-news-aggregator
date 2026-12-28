@@ -89,7 +89,7 @@
         <mxCell id="user0" vertex="1" parent="user" value="Browser" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="user1" vertex="1" parent="user" value="Render rows and poll status" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="user1" vertex="1" parent="user" value="Responsive feed · theme toggle" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="user2" vertex="1" parent="user" value="Export selected rows locally" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
