@@ -1,3 +1,4 @@
+import { articleId } from "../articleId";
 import { log } from "../telemetry";
 import type { Redis } from "@upstash/redis";
 import { z } from "zod";
@@ -5,7 +6,7 @@ import { webUrl } from "../configs/schema";
 import { currentSummary } from "../services/summaryFormat";
 
 const newsSchema = z.object({
-    id: z.string(),
+    id: articleId,
     title: z.string().trim().min(1),
     url: webUrl,
     published: z.date(),

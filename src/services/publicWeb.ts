@@ -40,7 +40,7 @@ export async function publicText(input: string) {
                 signal.addEventListener("abort", () => reject(signal.reason), { once: true }),
             ),
         ]);
-        if (!addresses.length || !addresses.every((a) => publicIPv4(a.address))) {
+        if (!addresses[0] || !addresses.every((a) => publicIPv4(a.address))) {
             throw new Error("Destination is not a public IPv4 address");
         }
         const target = new URL(url);

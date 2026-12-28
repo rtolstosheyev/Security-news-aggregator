@@ -1,3 +1,5 @@
+import { Output } from "ai";
+import { summarySystem } from "../templates/aiTemplates";
 import { z } from "zod";
 
 const point = z
@@ -12,6 +14,14 @@ export const summarySchema = z.object({
     action: point.describe("Specific fix or mitigation stated in the article, or an empty string"),
 });
 
+export function summaryOptions(article: string) {
+    return {
+        prompt: article,
+        system: summarySystem,
+        output: Output.object({ schema: summarySchema }),
+        maxOutputTokens: 384,
+    };
+}
 export function formatSummary({ issue, impact, action }: z.infer<typeof summarySchema>) {
     if (!issue) return undefined;
     return [`• Issue — ${issue}`, impact && `• Impact — ${impact}`, action && `• Action — ${action}`]

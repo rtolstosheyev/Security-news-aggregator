@@ -15,6 +15,7 @@
     "lint": "biome lint src tests",
     "format": "biome format --write src tests",
     "check": "bun run lint && biome format src tests && knip && tsc --noEmit",
+    "eval:live": "bun tests/evalLive.ts",
     "coverage": "bun test --coverage tests"
   },
   "dependencies": {

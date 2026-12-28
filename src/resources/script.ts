@@ -1,43 +1,65 @@
-const byId = (id) => document.getElementById(id);
-const table = byId("newsTable");
-const body = table.tBodies[0];
+import type { SummarySnapshot } from "../api";
+declare global {
+    interface Window {
+        writeXlsxFile?: (
+            rows: { value: string; type: StringConstructor; wrap: boolean }[][],
+            options: { columns: { width: number }[]; sheet: string },
+        ) => { toFile: (name: string) => Promise<unknown> };
+    }
+}
+function required<T>(value: T | null | undefined): T {
+    if (value == null) throw new Error("Missing feed markup");
+    return value;
+}
+function byId<T extends HTMLElement = HTMLElement>(id: string, kind: new () => T) {
+    const node = document.getElementById(id);
+    if (!(node instanceof kind)) throw new Error(`Missing control ${id}`);
+    return node;
+}
+function articleId(row: HTMLTableRowElement) {
+    return required(row.dataset.id);
+}
+
+const table = byId("newsTable", HTMLTableElement);
+const body = required(table.tBodies[0]);
+const summaryHeader = required(table.tHead?.rows[0]?.cells[2]);
 const articles = [...body.rows];
-const byArticle = new Map(articles.map((row) => [row.dataset.id, row]));
-const input = byId("newsCount");
-const reset = byId("resetFilter");
-const topButton = byId("topNews");
-const toggle = byId("toggleSummaries");
-const retry = byId("retrySummaries");
-const progress = byId("summaryProgress");
+const byArticle = new Map(articles.map((row) => [articleId(row), row]));
+const input = byId("newsCount", HTMLInputElement);
+const reset = byId("resetFilter", HTMLButtonElement);
+const topButton = byId("topNews", HTMLButtonElement);
+const toggle = byId("toggleSummaries", HTMLButtonElement);
+const retry = byId("retrySummaries", HTMLButtonElement);
+const progress = byId("summaryProgress", HTMLElement);
 let visible = true;
-let states = {};
+let states: SummarySnapshot = {};
 let polling = false;
-let timer;
-const excel = byId("exportExcel");
-const message = byId("status");
+let timer: ReturnType<typeof setTimeout> | undefined;
+const excel = byId("exportExcel", HTMLButtonElement);
+const message = byId("status", HTMLElement);
 let selected = articles;
 let ranked = false;
-let operation;
+let operation: AbortController | undefined;
 
 function controls() {
     const empty = !articles.length;
-    input.disabled = byId("applyFilter").disabled = excel.disabled = empty;
+    input.disabled = byId("applyFilter", HTMLButtonElement).disabled = excel.disabled = empty;
     reset.disabled = !ranked && selected.length === articles.length;
     topButton.disabled = empty || ranked || !!operation;
     toggle.disabled = empty;
 }
 
 function failedIds() {
-    return selected.filter((row) => states[row.dataset.id]?.status === "failed").map((row) => row.dataset.id);
+    return selected.filter((row) => states[articleId(row)]?.status === "failed").map((row) => articleId(row));
 }
 
 function renderSummaries() {
     toggle.textContent = visible ? "Hide Summaries" : "Show Summaries";
     toggle.setAttribute("aria-expanded", String(visible));
-    table.tHead.rows[0].cells[2].hidden = !visible;
+    summaryHeader.hidden = !visible;
     let ready = 0;
     for (const row of selected) {
-        const cell = row.cells[2];
+        const cell = required(row.cells[2]);
         cell.hidden = !visible;
         if (cell.textContent.trim()) ready++;
     }
@@ -56,7 +78,7 @@ toggle.onclick = () => {
     renderSummaries();
 };
 
-async function updateSummaries(ids) {
+async function updateSummaries(ids?: string[]) {
     if (polling) return;
     clearTimeout(timer);
     polling = true;
@@ -85,8 +107,8 @@ async function updateSummaries(ids) {
         const refreshing = response.headers.get("X-Feed-Refreshing") === "true";
         states = await response.json();
         for (const row of articles) {
-            const state = states[row.dataset.id];
-            const cell = row.cells[2];
+            const state = states[articleId(row)];
+            const cell = required(row.cells[2]);
             if (state?.summary) cell.textContent = state.summary;
             if (cell.textContent.trim()) continue;
             if (!state && refreshing) {
@@ -96,8 +118,9 @@ async function updateSummaries(ids) {
             }
             if (state?.status === "queued" || state?.status === "generating") pending = true;
             cell.dataset.status =
-                { queued: "Queued", generating: "Generating…", failed: "Unavailable" }[state?.status] ||
-                "Feed changed · reload";
+                { queued: "Queued", generating: "Generating…", failed: "Unavailable", ready: "" }[
+                    state?.status ?? "ready"
+                ] || "Feed changed · reload";
         }
     } catch {
         pending = true;
@@ -114,26 +137,26 @@ async function updateSummaries(ids) {
 
 retry.onclick = () => updateSummaries(failedIds());
 
-function display(rows, isRanked = false) {
+function display(rows: HTMLTableRowElement[], isRanked = false) {
     operation?.abort();
     operation = undefined;
     selected = rows;
     ranked = isRanked;
     body.replaceChildren(...rows);
-    input.value = rows.length || "";
+    input.value = String(rows.length || "");
     renderSummaries();
-    byId("counter").textContent =
+    byId("counter", HTMLElement).textContent =
         `Showing ${rows.length} of ${articles.length} articles${ranked ? " · AI ranking" : ""}`;
     message.textContent = "";
     controls();
 }
 
-input.max = articles.length;
+input.max = String(articles.length);
 const count = Number(new URLSearchParams(location.search).get("count"));
 display(Number.isInteger(count) && count > 0 ? articles.slice(0, count) : articles);
 
 async function waitForFeed() {
-    const hint = byId("feedMessage");
+    const hint = byId("feedMessage", HTMLElement);
     try {
         const response = await fetch("/health/ready");
         const health = await response.json();
@@ -153,13 +176,13 @@ async function waitForFeed() {
 }
 
 if (!articles.length) waitForFeed();
-else if (articles.some((row) => !row.cells[2].textContent.trim())) updateSummaries();
+else if (articles.some((row) => !required(row.cells[2]).textContent.trim())) updateSummaries();
 
 function clearQuery() {
     if (location.search) history.replaceState(null, "", location.pathname);
 }
 
-byId("filters").onsubmit = (event) => {
+byId("filters", HTMLElement).onsubmit = (event) => {
     event.preventDefault();
     clearQuery();
     display(articles.slice(0, input.valueAsNumber));
@@ -169,7 +192,7 @@ reset.onclick = () => {
     display(articles);
 };
 
-async function request(path, signal) {
+async function request(path: string, signal: AbortSignal): Promise<string[] | null> {
     const response = await fetch(path, { method: "POST", signal });
     if (response.status === 429) {
         const seconds = Number(response.headers.get("Retry-After"));
@@ -193,8 +216,8 @@ topButton.onclick = async () => {
             controls();
             return;
         }
-        const rows = ids.map((id) => byArticle.get(id));
-        if (rows.some((row) => !row) || rows.length !== Math.min(5, articles.length)) {
+        const rows = ids.map((id) => required(byArticle.get(id)));
+        if (new Set(ids).size !== ids.length || rows.length !== Math.min(5, articles.length)) {
             throw new Error("Feed changed");
         }
         clearQuery();
@@ -215,11 +238,11 @@ excel.onclick = async () => {
     const data = [["Title", "Keywords", "Summary", "Date", "URL"]];
     for (const { cells } of selected) {
         data.push([
-            cells[0].textContent.trim(),
-            [...cells[1].children].map((el) => el.textContent).join(", "),
-            cells[2].textContent.trim(),
-            cells[3].textContent.trim(),
-            cells[5].textContent.trim(),
+            required(cells[0]).textContent.trim(),
+            [...required(cells[1]).children].map((el) => el.textContent).join(", "),
+            required(cells[2]).textContent.trim(),
+            required(cells[3]).textContent.trim(),
+            required(cells[5]).textContent.trim(),
         ]);
     }
     try {

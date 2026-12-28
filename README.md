@@ -73,7 +73,7 @@ If AI features pause, check [the quota and retry guide](docs/operations.md#groq-
 
 ## Contribute
 
-See the [engineering roadmap](docs/roadmap.md) for proposed improvements and ways to verify them.
+See the [AI evaluation guide](docs/evaluations.md) for offline regression tests and optional model comparisons. See the [engineering roadmap](docs/roadmap.md) for proposed improvements and ways to verify them.
 
 Create a branch from `develop`. Run the following checks after installing dependencies and Chromium. The browser test uses a local fixture and mocked API responses.
 

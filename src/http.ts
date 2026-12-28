@@ -1,3 +1,4 @@
+import { browserScript } from "./client";
 import { quota } from "./services/quota";
 import { openapi, retryIds } from "./api";
 import type { News } from "./dao/db";
@@ -8,7 +9,6 @@ import type { SummaryQueue } from "./workers/summaryMaker";
 const assets = new Map([
     ["/bootstrap.min.css", "node_modules/bootstrap/dist/css/bootstrap.min.css"],
     ["/write-excel-file.min.js", "node_modules/write-excel-file/bundle/write-excel-file.min.js"],
-    ["/script.js", "src/resources/script.js"],
 ]);
 interface Services {
     read: () => Promise<News[]>;
@@ -45,6 +45,7 @@ function cooldown() {
 
 export async function createHandler({ read, rank, summaries, state }: Services) {
     const [before, after] = (await Bun.file("src/resources/index.html").text()).split("<!--entry-->");
+    const script = await browserScript();
     const topBudget = budget(30);
     const retryBudget = budget(5);
     let ranking: { key: string; ids: Promise<string[]> } | undefined;
@@ -118,6 +119,8 @@ export async function createHandler({ read, rank, summaries, state }: Services) 
                 headers: { "X-Feed-Refreshing": String(state.refreshing) },
             });
         }
+        if (get && path === "/script.js")
+            return new Response(script, { headers: { "Content-Type": "text/javascript" } });
         const file = assets.get(path);
         if (get && file) return new Response(Bun.file(file));
         return new Response("Not found", { status: 404 });

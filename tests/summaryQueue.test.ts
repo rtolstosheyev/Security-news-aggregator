@@ -18,15 +18,15 @@ test("background generation skips cached articles and retries only failures once
             summary: id === "a" ? "Cached" : undefined,
         })),
     );
-    expect(queue.snapshot().b.status).toBe("queued");
+    expect(queue.snapshot().b?.status).toBe("queued");
     await queue.idle();
     expect(calls).toEqual(["b", "c"]);
-    expect(queue.snapshot().a.summary).toBe("Cached");
-    expect(queue.snapshot().b.status).toBe("failed");
+    expect(queue.snapshot().a?.summary).toBe("Cached");
+    expect(queue.snapshot().b?.status).toBe("failed");
     queue.retry(["unknown", "a", "b", "b", "c"]);
     await queue.idle();
     expect(calls).toEqual(["b", "c", "b"]);
-    expect(queue.snapshot().b.summary).toBe("Summary b");
+    expect(queue.snapshot().b?.summary).toBe("Summary b");
 });
 
 test("a long provider cooldown blocks both retries and new calls", async () => {
