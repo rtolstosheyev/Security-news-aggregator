@@ -28,19 +28,23 @@ For example, if two feeds publish the same URL with the same title, the worker k
 | AI Top 5 | Bun process | Cached by the ordered list of stored IDs. A different list or a restart causes a new ranking. |
 | Visible rows and column visibility | Browser tab | Apply, Reset and Show/Hide operate on the loaded rows. The initial `?count=3` query limits the view. |
 
-The initial refresh normally completes before the HTTP listener starts. Later refreshes wait for queued writes and skip overlapping timer ticks. A failed ranking or empty model result leaves the previous feed intact. Without cached data, the app uses recent candidates instead. If there are no candidates, it leaves storage unchanged.
+The HTTP listener starts before the first refresh. An empty page checks readiness while the refresh runs. Later refreshes wait for queued writes and skip overlapping timer ticks. A failed ranking or empty model result leaves the previous feed intact. Without cached data, the app uses recent candidates instead. If there are no candidates, it leaves storage unchanged.
 
-The Redis replacement uses separate delete and write calls. An interrupted write can leave an empty key. A process-local queue cannot coordinate separate instances. Use one writer per key unless you add distributed coordination.
+A Redis script writes a temporary hash and atomically renames it over the live key. A failed staging write leaves the current feed intact. A process-local queue cannot coordinate separate instances. Use one writer per key unless you add distributed coordination.
 
 ## HTTP interface
+
+[OpenAPI JSON](http://localhost:3000/openapi.json) describes the API of a local instance. Each process accepts 30 Top 5 requests and five summary retry requests per minute across all readers. A limited request returns HTTP 429 with a `Retry-After` delay in seconds. Concurrent requests for the same ranking share one model call. The HTTP server limits bodies to 16 KiB.
 
 | Request | Successful result | Failure or limit |
 | --- | --- | --- |
 | `GET /` | HTML with the current articles | A cached feed may be older than the active window. |
-| `GET /health` | JSON with `status` and `timestamp` | Tests the HTTP listener only. |
+| `GET /health/ready` | Article count and refresh state | HTTP 503 for empty or unavailable storage. |
+| `GET /metrics` | Aggregate JSON counters and queue totals | Process-local values reset on restart. |
+| `GET /health` or `GET /health/live` | JSON with `status` and `timestamp` | Tests the HTTP listener only. |
 | `POST /api/top` | Ordered JSON array of up to five IDs | HTTP 503 on an incomplete or failed ranking. The UI keeps its selection. |
 | `GET /api/summaries` | Object keyed by article ID with `status` and optional `summary` | Snapshot of this process. |
-| `POST /api/summaries` | Updated snapshot after queuing failed IDs | HTTP 400 for malformed input and 409 during a refresh. Unknown or already active IDs are ignored. |
+| `POST /api/summaries` | Updated snapshot after queuing failed IDs | HTTP 400 unless the array contains 1–100 lowercase 64-character hexadecimal IDs and 409 during a refresh. Unknown or already active IDs are ignored. |
 
 Inspect the current state from a local instance.
 
@@ -59,6 +63,8 @@ curl -fsS http://localhost:3000/api/summaries \
 
 ## Trust boundaries
 
-The service opens publisher-controlled links and sends text to a third-party model. Review source URLs and data-sharing requirements before adding feeds. Treat model output as a reading aid. Verify versions, exploitation claims and mitigations at the original link. The app has no built-in authentication for these endpoints. Restrict access at the hosting layer if the feed is private or AI usage must be controlled.
+The [outbound client](../src/services/publicWeb.ts) accepts HTTP and HTTPS on default ports. It resolves public IPv4 addresses, pins the connection to a checked address and checks each redirect. The limits are four redirects, 15 seconds and 5 MiB per download. Chromium reads the fetched HTML offline with page scripts disabled. Publishers that require JavaScript, an IPv6-only connection or interactive verification may lack summaries.
+
+The service sends extracted text to a third-party model. Review source URLs and data-sharing requirements before adding feeds. Treat model output as a reading aid. Verify versions, exploitation claims and mitigations at the original link. The app has no built-in authentication for these endpoints. Restrict access at the hosting layer if the feed is private or AI usage must be controlled.
 
 The current implementation uses configured RSS feeds and an optional email digest. Dark-web monitoring, source credibility scores, trend dashboards and chat notifications remain outside the implemented workflow.

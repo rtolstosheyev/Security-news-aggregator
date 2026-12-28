@@ -48,7 +48,7 @@ topics:
   - Data Breaches
 
 
-excluded_topics:
+exclude_topics:
   - Security Product Marketing
   - Conferences & Events
   - Success Stories

@@ -1,52 +1,40 @@
-import { container } from '../configs/ioc';
-import { type BaseRepository, type News } from '../dao/db';
-import { complete } from './aiService';
-import { initTemplate, reducedTemplate } from '../templates/aiTemplates';
-import { enrichNewsWithSummaries } from "../services/scrapingService";
+import { Redis } from "@upstash/redis";
+import { ENV } from "../configs/configProvider";
+import { KVRepository, type News } from "../dao/db";
+import { complete } from "./aiService";
+import { initTemplate, reducedTemplate } from "../templates/aiTemplates";
+import { summarizeArticle } from "./scrapingService";
 
-export class NewsService {
-    private repository = container.resolve<BaseRepository<News, string>>('repo');
+export const repository = new KVRepository(
+    new Redis({
+        url: ENV.UPSTASH_REDIS_REST_URL,
+        token: ENV.UPSTASH_REDIS_REST_TOKEN,
+        signal: () => AbortSignal.timeout(10000),
+        retry: { retries: 1 },
+    }),
+    ENV.UPSTASH_REDIS_REST_KEY,
+);
 
-
-    async getNews(): Promise<News[]> {
-        return await this.repository.find();
-    }
-
-    async getNewsById(id: string): Promise<News | null> {
-        return await this.repository.findById(id);
-    }
-
-    async getReducedNews(topicsJoined: string, excludeTopicsJoined: string, newsItemLimit: number, aiModel: string): Promise<News[]> {
-        const news = await this.getNews();
-        const limit = Math.min(newsItemLimit, news.length);
-        if (!limit) return [];
-        return complete(news, topicsJoined, excludeTopicsJoined, limit, aiModel, reducedTemplate);
-    }
-
-    async getRelevantNews(candidates: News[], excluded_topics: string, topics: string, number: number, aiModel: string): Promise<News[]> {
-        return await complete(candidates, topics, excluded_topics, Math.min(number, candidates.length), aiModel, initTemplate);
-    }
-
-    async saveNews(news: News[]): Promise<void> {
-        await this.repository.saveNews(news);
-    }
-
-    async setNews(news: News[]): Promise<void> {
-        await this.deleteAllNews();
-        await this.saveNews(news);
-    }
-        
-
-    async deleteAllNews(): Promise<void> {
-        await this.repository.deleteNewsIndex();
-    }
-
-    async enrichNewsWithSummaries(newsItems: News[]): Promise<News[]> {
-        const enrichedNews = await enrichNewsWithSummaries(newsItems);
-        await this.repository.saveNews(enrichedNews);
-        return enrichedNews;
-    }
-
+export function rank(
+    news: News[],
+    topics: string,
+    excluded: string,
+    limit: number,
+    model: string,
+    top = false,
+) {
+    return complete(
+        news,
+        topics,
+        excluded,
+        Math.min(limit, news.length),
+        model,
+        top ? reducedTemplate : initTemplate,
+    );
 }
 
-container.register(NewsService.name, new NewsService());
+export async function summarize(article: News) {
+    const summary = await summarizeArticle(article);
+    if (summary) await repository.saveNews([{ ...article, summary }]);
+    return summary;
+}

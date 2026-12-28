@@ -1,31 +1,29 @@
 import type { News } from "../../dao/db";
 
-export type NewsItem = News;
-
 interface NewsProps {
-  news: NewsItem[];
+    news: News[];
 }
 
 export function NewsComponent({ news }: NewsProps, isSummary: boolean) {
-  return news
-    .map((e) => ({ ...e, published: new Date(e.published) }))
-    .map((item) => {
-      const formattedDate = item.published.toLocaleDateString("en-US", {
-        weekday: "long", // Friday
-        month: "long",   // March
-        day: "numeric",  // 14
-      });
+    return news
+        .map((e) => ({ ...e, published: new Date(e.published) }))
+        .map((item) => {
+            const formattedDate = item.published.toLocaleDateString("en-US", {
+                weekday: "long", // Friday
+                month: "long", // March
+                day: "numeric", // 14
+            });
 
-      return `
+            return `
         <tr data-id="${Bun.escapeHTML(item.id)}">
           <td class="text-break">${Bun.escapeHTML(item.title)}</td>
           <td class="word-break">
             ${item.keywords
-          .map(
-            (keyword) =>
-              `<span class="badge rounded-pill bg-warning text-dark me-1">${Bun.escapeHTML(keyword)}</span>`
-          )
-          .join(" ")}
+                .map(
+                    (keyword) =>
+                        `<span class="badge rounded-pill bg-warning text-dark me-1">${Bun.escapeHTML(keyword)}</span>`,
+                )
+                .join(" ")}
           </td>
           <td class="word-break" style="white-space:pre-line;min-width:18em" ${!isSummary ? "hidden" : ""} >${Bun.escapeHTML(item.summary || "")}</td>
           <td class="word-break">
@@ -46,5 +44,5 @@ export function NewsComponent({ news }: NewsProps, isSummary: boolean) {
           <td hidden>${Bun.escapeHTML(item.url)}</td>
         </tr>
       `;
-    });
+        });
 }

@@ -1,0 +1,5 @@
+{
+    "entry": ["src/resources/script.js", "tests/**/*.test.ts"],
+    "project": ["src/**/*.{js,ts,tsx}", "tests/**/*.ts"],
+    "ignoreDependencies": ["bootstrap", "write-excel-file"]
+}

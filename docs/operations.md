@@ -31,13 +31,31 @@ The workflows select tags and hooks. **Set the Redis key on each service separat
 
 | Check | Coverage | What to inspect |
 | --- | --- | --- |
-| Verification | Frozen Bun install, TypeScript, Playwright Chromium and tests. PRs also build the Docker image. | Inspect the first failed step. The tests cover the controls, workbook download, summary formatting and retry queue. |
+| Verification | Frozen Bun install, Biome lint and formatting, Knip, TypeScript, Playwright Chromium and test coverage. PRs also build the Docker image. | Inspect the first failed step. Tests cover configuration, calendar windows, feed parsing, HTTP limits, queue behavior, browser controls and export. |
 | CodeQL static analysis | JavaScript/TypeScript and Actions workflows | Review code scanning alerts. A successful analysis job means the scan ran. Configure repository rulesets if findings should block merges. |
 | Dependency Review | Dependency changes in PRs | Requires the GitHub dependency graph. High and critical findings fail the job. |
 | Bun audit | Lockfile dependencies on PRs, branch pushes and scheduled scans | The workflow checks high and critical severity. Run `bun audit` locally for all severities. |
 | Dependabot | [Weekly updates](../.github/dependabot.yml) for Bun, Docker and GitHub Actions | Review changes and keep the Playwright package and container version aligned. |
 
 The scheduled workflow runs Mondays at 05:17 UTC once the workflow is on the default branch. It runs the scans and audit without publishing. PRs also skip publication and deployment. The publish job uses the built-in `GITHUB_TOKEN` with `packages: write`. The package must allow the repository to publish. Render needs separate pull access for private images.
+
+## Monitor the running process
+
+Use the existing Render logs and HTTP endpoints. No extra storage or telemetry service is required.
+
+```sh
+curl -fsS http://localhost:3000/health/live
+curl -sS http://localhost:3000/health/ready
+curl -fsS http://localhost:3000/metrics
+```
+
+- **Liveness** reports that Bun responds. **Readiness** reads Redis and requires at least one valid article. A cached feed may be ready while a refresh is failing.
+- **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. A null `lastPublishedAt` means this process has not published a replacement.
+- **Logs** are JSON events. Check `feed.failed` for failing hosts, `ranking.failed` for fallback, and `refresh.completed` for duration, outcome and count. The outcomes `startup_cache`, `cached` and `no_candidates` retain the existing selection. The outcome `recent` indicates a cold start without AI ranking.
+- **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from Redis on the next launch.
+- **Image metadata** includes a commit SHA tag alongside the branch tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
+
+Run `bun run check` for static checks, `bun run format` to apply formatting, and `bun run coverage` to inspect coverage of modules loaded by the tests. The browser test can use `CHROMIUM_CHANNEL=chrome bun run coverage` if Chrome is already installed.
 
 ## Reproduce the container locally
 
@@ -62,7 +80,7 @@ In another terminal run `curl -fsS http://localhost:3001/health`. The image cont
 | Render accepts the hook but the rollout fails | Inspect Render logs for that deployment's start and finish window. Confirm the image digest, environment and first fatal exception. A single RSS parse warning can be recoverable. |
 | Retired model or unavailable ranking | Set `GROQ_MODEL` to a supported structured-output model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
 | No articles | Check the Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
-| Summaries are slow or failed | Inspect `/api/summaries`. One article runs at a time. HTTP 429 can cause a wait and retry. Check provider quotas, Chromium startup and publisher access, then retry failed rows. |
+| Summaries are slow or failed | Inspect `/api/summaries`. One article runs at a time. Check `aiRetryAfterSeconds` for the shared provider cooldown after HTTP 429. Summary calls can wait for up to 90 seconds and retry once. For longer waits, use Retry Summaries after the cooldown. Check provider quotas, Chromium startup and publisher access, then retry failed rows. |
 | Shared test data changed unexpectedly | Check all processes using the same Upstash endpoint and key. Use separate local keys and avoid multiple writers. |
 
 For a bad rollout, identify the previous healthy image digest in Render and use the service's rollback control if available. Revert the offending change through a PR to make the correction durable. Verify the feed again because rolling back code does not restore Redis data.

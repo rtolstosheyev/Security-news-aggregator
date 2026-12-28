@@ -1,0 +1,5 @@
+{
+    "formatter": {"indentStyle":"space","indentWidth":4,"lineWidth":110},
+    "files": {"includes":["src/**/*.ts","src/**/*.tsx","src/**/*.js","src/**/*.html","tests/**/*.ts"]},
+    "html": {"formatter":{"enabled":false}}
+}

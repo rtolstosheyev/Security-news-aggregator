@@ -1,8 +1,8 @@
-const byId = id => document.getElementById(id);
+const byId = (id) => document.getElementById(id);
 const table = byId("newsTable");
 const body = table.tBodies[0];
 const articles = [...body.rows];
-const byArticle = new Map(articles.map(row => [row.dataset.id, row]));
+const byArticle = new Map(articles.map((row) => [row.dataset.id, row]));
 const input = byId("newsCount");
 const reset = byId("resetFilter");
 const topButton = byId("topNews");
@@ -28,8 +28,7 @@ function controls() {
 }
 
 function failedIds() {
-    return selected.filter(row => states[row.dataset.id]?.status === "failed")
-        .map(row => row.dataset.id);
+    return selected.filter((row) => states[row.dataset.id]?.status === "failed").map((row) => row.dataset.id);
 }
 
 function renderSummaries() {
@@ -46,8 +45,10 @@ function renderSummaries() {
     retry.hidden = !failed;
     retry.disabled = polling;
     retry.textContent = `Retry Summaries (${failed})`;
-    progress.textContent = ready === selected.length ? "" :
-        `Summaries ready: ${ready}/${selected.length}` + (failed ? ` · ${failed} failed` : "");
+    progress.textContent =
+        ready === selected.length
+            ? ""
+            : `Summaries ready: ${ready}/${selected.length}${failed ? ` · ${failed} failed` : ""}`;
 }
 
 toggle.onclick = () => {
@@ -62,19 +63,41 @@ async function updateSummaries(ids) {
     retry.disabled = true;
     let pending = false;
     try {
-        const response = await fetch("/api/summaries", ids ? {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids)
-        } : {});
+        const response = await fetch(
+            "/api/summaries",
+            ids
+                ? {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(ids),
+                  }
+                : {},
+        );
+        if (response.status === 429 || response.status === 409) {
+            progress.textContent =
+                response.status === 429
+                    ? `Retry limit reached. Try again in ${response.headers.get("Retry-After")} seconds.`
+                    : "Feed refresh in progress. Try again shortly.";
+            timer = setTimeout(() => updateSummaries(), 10000);
+            return;
+        }
         if (!response.ok) throw new Error("Status unavailable");
+        const refreshing = response.headers.get("X-Feed-Refreshing") === "true";
         states = await response.json();
         for (const row of articles) {
             const state = states[row.dataset.id];
             const cell = row.cells[2];
             if (state?.summary) cell.textContent = state.summary;
             if (cell.textContent.trim()) continue;
+            if (!state && refreshing) {
+                pending = true;
+                cell.dataset.status = "Refreshing feed…";
+                continue;
+            }
             if (state?.status === "queued" || state?.status === "generating") pending = true;
-            cell.dataset.status = { queued: "Queued", generating: "Generating…", failed: "Unavailable" }[state?.status]
-                || "Feed changed · reload";
+            cell.dataset.status =
+                { queued: "Queued", generating: "Generating…", failed: "Unavailable" }[state?.status] ||
+                "Feed changed · reload";
         }
     } catch {
         pending = true;
@@ -99,7 +122,8 @@ function display(rows, isRanked = false) {
     body.replaceChildren(...rows);
     input.value = rows.length || "";
     renderSummaries();
-    byId("counter").textContent = `Showing ${rows.length} of ${articles.length} articles${ranked ? " · AI ranking" : ""}`;
+    byId("counter").textContent =
+        `Showing ${rows.length} of ${articles.length} articles${ranked ? " · AI ranking" : ""}`;
     message.textContent = "";
     controls();
 }
@@ -108,13 +132,34 @@ input.max = articles.length;
 const count = Number(new URLSearchParams(location.search).get("count"));
 display(Number.isInteger(count) && count > 0 ? articles.slice(0, count) : articles);
 
-if (articles.some(row => !row.cells[2].textContent.trim())) updateSummaries();
+async function waitForFeed() {
+    const hint = byId("feedMessage");
+    try {
+        const response = await fetch("/health/ready");
+        const health = await response.json();
+        if (response.ok) {
+            location.reload();
+            return;
+        }
+        if (!health.refreshing) {
+            hint.textContent = "No articles available. Check the date range and feed status.";
+            return;
+        }
+        hint.textContent = "Loading the first feed…";
+        setTimeout(waitForFeed, 5000);
+    } catch {
+        hint.textContent = "Feed unavailable. Reload to try again.";
+    }
+}
+
+if (!articles.length) waitForFeed();
+else if (articles.some((row) => !row.cells[2].textContent.trim())) updateSummaries();
 
 function clearQuery() {
     if (location.search) history.replaceState(null, "", location.pathname);
 }
 
-byId("filters").onsubmit = event => {
+byId("filters").onsubmit = (event) => {
     event.preventDefault();
     clearQuery();
     display(articles.slice(0, input.valueAsNumber));
@@ -126,6 +171,11 @@ reset.onclick = () => {
 
 async function request(path, signal) {
     const response = await fetch(path, { method: "POST", signal });
+    if (response.status === 429) {
+        const seconds = Number(response.headers.get("Retry-After"));
+        message.textContent = `Ranking paused. Try again in ${seconds} seconds.`;
+        return null;
+    }
     if (!response.ok) throw new Error("Request failed");
     return response.json();
 }
@@ -138,8 +188,13 @@ topButton.onclick = async () => {
     try {
         const ids = await request("/api/top", signal);
         if (signal.aborted) return;
-        const rows = ids.map(id => byArticle.get(id));
-        if (rows.some(row => !row) || rows.length !== Math.min(5, articles.length)) {
+        if (ids === null) {
+            operation = undefined;
+            controls();
+            return;
+        }
+        const rows = ids.map((id) => byArticle.get(id));
+        if (rows.some((row) => !row) || rows.length !== Math.min(5, articles.length)) {
             throw new Error("Feed changed");
         }
         clearQuery();
@@ -161,15 +216,15 @@ excel.onclick = async () => {
     for (const { cells } of selected) {
         data.push([
             cells[0].textContent.trim(),
-            [...cells[1].children].map(el => el.textContent).join(", "),
+            [...cells[1].children].map((el) => el.textContent).join(", "),
             cells[2].textContent.trim(),
             cells[3].textContent.trim(),
             cells[5].textContent.trim(),
         ]);
     }
     try {
-        const rows = data.map(row => row.map(value => ({ value, type: String, wrap: true })));
-        const columns = [65, 40, 85, 24, 55].map(width => ({ width }));
+        const rows = data.map((row) => row.map((value) => ({ value, type: String, wrap: true })));
+        const columns = [65, 40, 85, 24, 55].map((width) => ({ width }));
         await window.writeXlsxFile(rows, { columns, sheet: "Security News" }).toFile("Security_News.xlsx");
     } catch {
         message.textContent = "Excel export failed. Please try again.";
