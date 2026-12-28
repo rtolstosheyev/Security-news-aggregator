@@ -11,7 +11,7 @@ Turn several cybersecurity RSS feeds into a short briefing for a security team. 
 
 ## Run locally
 
-Use Bun 1.5.0, a Groq API key and a writable Upstash Redis REST database. The application opens external articles in headless Chromium. Run commands from the repository root.
+Use Bun 1.5.0, a Groq API key and a writable Upstash Redis REST database. The app downloads article HTML and reads it offline in headless Chromium with page scripts disabled. Run commands from the repository root.
 
 1. Copy the example and fill in the three blank values. Keep an existing `.env` if you have one.
 
@@ -29,7 +29,7 @@ Use Bun 1.5.0, a Groq API key and a writable Upstash Redis REST database. The ap
    bun run src/app.ts
    ```
 
-Open [the feed](http://localhost:3000/) after the first refresh. [Health](http://localhost:3000/health) should return a JSON status of `ok`. If you already have Google Chrome, you can skip the browser installation and run `CHROMIUM_CHANNEL=chrome bun run src/app.ts`. On Linux, add `--with-deps` to the Playwright install command if browser libraries are missing.
+Open [the feed](http://localhost:3000/) as soon as the server starts. [Readiness](http://localhost:3000/health/ready) returns HTTP 200 when Redis serves articles. [Health](http://localhost:3000/health) should return a JSON status of `ok`. If you already have Google Chrome, you can skip the browser installation and run `CHROMIUM_CHANNEL=chrome bun run src/app.ts`. On Linux, add `--with-deps` to the Playwright install command if browser libraries are missing.
 
 ## Prepare a briefing
 
@@ -59,13 +59,27 @@ Enter **2** under **Show latest**, select **Apply**, then choose **Show Summarie
 
 A summary leads with **Issue** and adds **Impact** and **Action** when supported by the article. An empty field may mean the source supplied no recommendation. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
 
+## Groq daily quota
+
+Our test organization reached **100 requests per day (RPD)** for `qwen/qwen3.8-27b`. Your limit may differ. Feed ranking, uncached AI Top 5 requests and new summaries share the budget. Reading cached summaries, filtering rows and exporting to Excel use no AI requests.
+
+If AI features pause, check [the quota and retry guide](docs/operations.md#groq-daily-quota) before retrying.
+
+## Upgrading an existing deployment
+
+1. [Validate the configuration](docs/configuration.md#startup-check) before rebuilding. Rename `excluded_topics` to `exclude_topics` in older YAML files.
+2. Check [readiness and refresh outcomes](docs/operations.md#monitor-the-running-process) after deployment. A ready instance can still be serving yesterday’s feed.
+3. If summaries stall, follow the [Groq recovery diagram](docs/operations.md#groq-daily-quota). Saved summaries remain available during a cooldown.
+
 ## Contribute
+
+See the [engineering roadmap](docs/roadmap.md) for proposed improvements and ways to verify them.
 
 Create a branch from `develop`. Run the following checks after installing dependencies and Chromium. The browser test uses a local fixture and mocked API responses.
 
 ```sh
-bunx tsc --noEmit
-bun test tests
+bun run check
+bun run coverage
 bun audit
 docker build -t security-news:local .
 ```

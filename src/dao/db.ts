@@ -1,94 +1,65 @@
-import { currentSummary } from "../services/summaryFormat";
-import { Redis } from "@upstash/redis";
+import { log } from "../telemetry";
+import type { Redis } from "@upstash/redis";
 import { z } from "zod";
-import { container } from "../configs/ioc";
+import { webUrl } from "../configs/schema";
+import { currentSummary } from "../services/summaryFormat";
 
-export const kv = Redis.fromEnv();
-
-export const newsSchema = z.object({
+const newsSchema = z.object({
     id: z.string(),
-    title: z.string(),
-    url: z.string().url(),
+    title: z.string().trim().min(1),
+    url: webUrl,
     published: z.date(),
     keywords: z.array(z.string()).default([]),
-    summary: z.string().optional().transform(currentSummary),
+    summary: z.string().transform(currentSummary).optional(),
 });
-
-export function sort(a: News, b: News) {
-    return a.published > b.published ? -1 : 1;
-}
 
 export const createNewsSchema = newsSchema.omit({ id: true });
-
 export type News = z.infer<typeof newsSchema>;
-export type CreateNewsDTO = z.infer<typeof createNewsSchema>;
 
-export const newsFactory = (dto: CreateNewsDTO): News => ({
+export const newsFactory = (dto: z.infer<typeof createNewsSchema>): News => ({
+    ...dto,
     id: new Bun.SHA256().update(`${dto.url}-${dto.title}`).digest("hex"),
-    ...dto
 });
 
-export interface BaseRepository<T, S> {
-    find(): Promise<T[]>;
-    findById(id: S): Promise<T | null>;
-    saveNews(news: T[]): Promise<void>;
-    deleteNewsIndex(): Promise<void>;
+function records(news: News[]) {
+    return Object.fromEntries(news.map((item) => [item.id, JSON.stringify(item)]));
 }
 
-const REDIS_KEY = Bun.env.UPSTASH_REDIS_REST_KEY || "news";
+// Build the replacement off-key. A failed write cannot delete the published feed.
+const replaceHash = `
+redis.call('HSET', KEYS[2], unpack(ARGV))
+redis.call('RENAME', KEYS[2], KEYS[1])
+return 1
+`;
 
-export class KVRepository implements BaseRepository<News, string> {
+export class KVRepository {
+    constructor(
+        private readonly kv: Redis,
+        private readonly key: string,
+    ) {}
+
     async find(): Promise<News[]> {
-        const newsData = await kv.hgetall(REDIS_KEY);
-
-        if (!newsData) return [];
-
-        const newsArray = Object.entries(newsData).map(([key, value]) => {
-            const parsedValue = typeof value === "string" ? JSON.parse(value) : value;
-
-            return {
-                id: key,
-                ...parsedValue,
-                published: new Date(parsedValue.published)
-            };
+        const data = await this.kv.hgetall<Record<string, News | string>>(this.key);
+        if (!data) return [];
+        const news = Object.entries(data).flatMap(([id, raw]) => {
+            try {
+                const item = typeof raw === "string" ? JSON.parse(raw) : raw;
+                return [newsSchema.parse({ ...item, id, published: new Date(item.published) })];
+            } catch {
+                log("cache.invalid_record");
+                return [];
+            }
         });
-
-        const result = z.array(newsSchema).safeParse(newsArray);
-        if (!result.success) {
-            console.error("News data validation failed:", result.error.format());
-            return [];
-        }
-
-        return result.data.sort(sort);
+        return news.sort((a, b) => b.published.getTime() - a.published.getTime());
     }
 
-    async findById(id: string): Promise<News | null> {
-        const newsData = await kv.hget(REDIS_KEY, id);
-        if (!newsData) return null;
-
-        const result = newsSchema.safeParse(newsData);
-        if (!result.success) {
-            console.error("News data validation failed:", result.error.format());
-            return null;
-        }
-
-        return result.data;
+    async saveNews(news: News[]) {
+        if (news.length) await this.kv.hmset(this.key, records(news));
     }
 
-    async saveNews(news: News[]): Promise<void> {
-        if (news.length === 0) return;
-        const newsData = news.reduce((acc, item) => {
-            acc[item.id] = JSON.stringify(item);
-            return acc;
-        }, {} as Record<string, string>);
-
-        await kv.hmset(REDIS_KEY, newsData);
+    async replace(news: News[]) {
+        if (!news.length) return;
+        const staging = `${this.key}:pending:${crypto.randomUUID()}`;
+        await this.kv.eval(replaceHash, [this.key, staging], Object.entries(records(news)).flat());
     }
-
-    async deleteNewsIndex(): Promise<void> {
-        await kv.del(REDIS_KEY)
-    }
-
 }
-
-container.register("repo", new KVRepository());

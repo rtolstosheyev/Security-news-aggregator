@@ -63,9 +63,9 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
-      - run: bunx tsc --noEmit
+      - run: bun run check
       - run: bunx playwright install --with-deps --only-shell chromium
-      - run: bun test tests
+      - run: bun run coverage
       - name: Check Docker build
         if: github.event_name == 'pull_request'
         run: docker build .
@@ -93,12 +93,15 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
+            type=sha,format=long
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/develop' }}
             type=raw,value=stable,enable=${{ github.ref == 'refs/heads/master' }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: true
+          sbom: true
+          provenance: mode=min
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 

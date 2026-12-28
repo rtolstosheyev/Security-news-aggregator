@@ -17,7 +17,7 @@ The hosted Render deployment is for testing only. The production label below ide
 1. Open a PR into `develop`. Review the changes, automated tests, Docker build, dependency findings and code scanning results.
 2. After merge, check **Verify and publish** in GitHub Actions. A branch push runs verification and security checks before publishing to `ghcr.io/rtolstosheyev/security-news-aggregator`.
 3. Check that the Render service points to the intended image tag and has credentials to pull it. The workflow invokes that service's deploy hook. An accepted hook only confirms that Render received the request.
-4. Open the service's **Events** page. Match the deployment time and image digest to the publish job. Wait for **Live**, then check `/health`, article dates, AI Top 5, summary progress and an Excel download. Check for a newer deployment if the first one was canceled.
+4. Open the service's **Events** page. Match the deployment time and image digest to the publish job. Wait for **Live**, then check `/health/live`, `/health/ready`, article dates, AI Top 5, summary progress and an Excel download. Check for a newer deployment if the first one was canceled.
 5. Promote the tested changes with a PR from `develop` to `master`. A push to `master` builds a separate image for production. Repeat the checks against the production service.
 
 | Branch | Image tag | GitHub Actions secret | Render target | Redis key to configure |
@@ -31,13 +31,59 @@ The workflows select tags and hooks. **Set the Redis key on each service separat
 
 | Check | Coverage | What to inspect |
 | --- | --- | --- |
-| Verification | Frozen Bun install, TypeScript, Playwright Chromium and tests. PRs also build the Docker image. | Inspect the first failed step. The tests cover the controls, workbook download, summary formatting and retry queue. |
+| Verification | Frozen Bun install, Biome lint and formatting, Knip, TypeScript, Playwright Chromium and test coverage. PRs also build the Docker image. | Inspect the first failed step. Tests cover configuration, calendar windows, feed parsing, HTTP limits, queue behavior, browser controls and export. |
 | CodeQL static analysis | JavaScript/TypeScript and Actions workflows | Review code scanning alerts. A successful analysis job means the scan ran. Configure repository rulesets if findings should block merges. |
 | Dependency Review | Dependency changes in PRs | Requires the GitHub dependency graph. High and critical findings fail the job. |
 | Bun audit | Lockfile dependencies on PRs, branch pushes and scheduled scans | The workflow checks high and critical severity. Run `bun audit` locally for all severities. |
 | Dependabot | [Weekly updates](../.github/dependabot.yml) for Bun, Docker and GitHub Actions | Review changes and keep the Playwright package and container version aligned. |
 
 The scheduled workflow runs Mondays at 05:17 UTC once the workflow is on the default branch. It runs the scans and audit without publishing. PRs also skip publication and deployment. The publish job uses the built-in `GITHUB_TOKEN` with `packages: write`. The package must allow the repository to publish. Render needs separate pull access for private images.
+
+## Monitor the running process
+
+Use the existing Render logs and HTTP endpoints. No extra storage or telemetry service is required.
+
+```sh
+curl -fsS http://localhost:3000/health/live
+curl -sS http://localhost:3000/health/ready
+curl -fsS http://localhost:3000/metrics
+```
+
+- **Liveness** reports that Bun responds. **Readiness** reads Redis and requires at least one valid article. A cached feed may be ready while a refresh is failing.
+- **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. A null `lastPublishedAt` means this process has not published a replacement.
+- **Logs** are JSON events. Check `feed.failed` for failing hosts, `ranking.failed` for fallback, and `refresh.completed` for duration, outcome and count. The outcomes `startup_cache`, `cached` and `no_candidates` retain the existing selection. The outcome `recent` indicates a cold start without AI ranking.
+- **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from Redis on the next launch.
+- **Image metadata** includes a commit SHA tag alongside the branch tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
+
+Run `bun run check` for static checks, `bun run format` to apply formatting, and `bun run coverage` to inspect coverage of modules loaded by the tests. The browser test can use `CHROMIUM_CHANNEL=chrome bun run coverage` if Chrome is already installed.
+
+### Reading the counters
+
+Compare two samples from the same process. A decrease in `uptimeSeconds` indicates a restart. Use the [counter definitions](../src/telemetry.ts) when adding diagnostics.
+
+| Signal | How to interpret a change |
+| --- | --- |
+| `refreshes`, `refreshFailures`, `feedFailures` | One source can fail while a refresh succeeds. Check the host in `feed.failed` before investigating Redis. |
+| `rankingFallbacks`, `summaryFailures` | Check whether the published selection changed and which rows need a retry. |
+| `rateLimited` | A local request budget was exhausted. Check `ai.limited` separately for provider throttling. |
+| `aiCalls`, `inputTokens`, `outputTokens` | Successful calls and reported usage for this process. Failed attempts and other deployments can also consume provider quota. |
+
+## Groq daily quota
+
+![Recovery paths for feed ranking, AI Top 5 and summary retries](diagrams/recovery.svg)
+
+[Editable recovery diagram](diagrams/recovery.drawio)
+
+The [quota handler](../src/services/quota.ts) shares a cooldown across ranking and summaries. It accepts a delay in seconds or an HTTP date from Groq, adds a one-second margin and falls back to 60 seconds if the deadline is unusable. A summary can wait up to 90 seconds and retry once after a 429. Longer waits leave failed rows for manual retry. Feed ranking and AI Top 5 skip the wait.
+
+Groq returned HTTP 429 at **100 of 100 requests per day (RPD)** for `qwen/qwen3.8-27b` in the test organization. This is an observed provider limit. Check [your Groq limits](https://console.groq.com/settings/limits) for the current model and plan. [Groq applies limits across the organization](https://console.groq.com/docs/rate-limits). Local, test and production processes using the same organization and model can consume the same quota even with separate Redis keys.
+
+A refresh that ranks the feed once and generates 20 new summaries takes about **21 requests** before retries. An uncached AI Top 5 ranking adds one more. Reusing saved summaries reduces this cost. The app's per-minute request limits are separate from Groq's daily budget.
+
+1. Check the provider error for `RPD`. A 429 can also indicate a shorter request or token limit.
+2. Check `aiRetryAfterSeconds` at `/metrics`. This is the current process's cooldown, not the remaining daily allowance. The `aiCalls` counter includes only successful calls since startup. Restarting the process does not restore provider quota.
+3. Keep using the cached feed while waiting. For a long cooldown, select **Retry Summaries** after the wait to retry only failed rows. Avoid repeatedly restarting the app or refreshing the full feed.
+4. To reduce future usage, lower `max_articles`, increase `refresh_rate_minutes` or set `USE_CACHED_FEED=1` for repeated local starts with a populated cache.
 
 ## Reproduce the container locally
 
@@ -62,7 +108,7 @@ In another terminal run `curl -fsS http://localhost:3001/health`. The image cont
 | Render accepts the hook but the rollout fails | Inspect Render logs for that deployment's start and finish window. Confirm the image digest, environment and first fatal exception. A single RSS parse warning can be recoverable. |
 | Retired model or unavailable ranking | Set `GROQ_MODEL` to a supported structured-output model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
 | No articles | Check the Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
-| Summaries are slow or failed | Inspect `/api/summaries`. One article runs at a time. HTTP 429 can cause a wait and retry. Check provider quotas, Chromium startup and publisher access, then retry failed rows. |
+| Summaries are slow or failed | Inspect `/api/summaries`. One article runs at a time. Check `aiRetryAfterSeconds` for the shared provider cooldown after HTTP 429. Summary calls can wait for up to 90 seconds and retry once. For longer waits, use Retry Summaries after the cooldown. Check provider quotas, Chromium startup and publisher access, then retry failed rows. |
 | Shared test data changed unexpectedly | Check all processes using the same Upstash endpoint and key. Use separate local keys and avoid multiple writers. |
 
 For a bad rollout, identify the previous healthy image digest in Render and use the service's rollback control if available. Revert the offending change through a PR to make the correction durable. Verify the feed again because rolling back code does not restore Redis data.
@@ -76,3 +122,4 @@ Open an editable source in [diagrams.net](https://app.diagrams.net/) using **Fil
 | Analyst workflow | [overview.drawio](diagrams/overview.drawio) | [SVG](diagrams/overview.svg) |
 | Runtime | [architecture.drawio](diagrams/architecture.drawio) | [SVG](diagrams/architecture.svg) |
 | CI and deployment | [delivery.drawio](diagrams/delivery.drawio) | [SVG](diagrams/delivery.svg) |
+| Groq recovery | [recovery.drawio](diagrams/recovery.drawio) | [SVG](diagrams/recovery.svg) |
