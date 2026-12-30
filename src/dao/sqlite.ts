@@ -36,8 +36,7 @@ export class SQLiteStore implements Storage {
         return (this.read(key) as Publication | null)?.revision ?? "";
     }
     async root(key: string) {
-        const feed = this.read(key) as Publication | null;
-        return feed ? { revision: feed.revision, feed } : null;
+        return this.read(key);
     }
     async members(key: string, revision: string, keys: string[]) {
         return this.db.transaction(() =>
@@ -57,8 +56,7 @@ export class SQLiteStore implements Storage {
                 this.purge();
                 for (const r of records) {
                     this.write(r.articleKey, r.article);
-                    if (r.summary) this.write(r.summaryKey, r.summary);
-                    else this.db.query("UPDATE news_records SET expires=NULL WHERE key=?").run(r.summaryKey);
+                    this.db.query("UPDATE news_records SET expires=NULL WHERE key=?").run(r.summaryKey);
                 }
                 const expiry = Date.now() + 30 * 86400000;
                 for (const id of retired)

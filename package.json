@@ -27,7 +27,6 @@
     "@ai-sdk/groq": "^4.0.102",
     "@ai-sdk/openai-compatible": "^3.0.112",
     "@rowanmanning/feed-parser": "^2.1.5",
-    "@upstash/redis": "^1.41.1",
     "ai": "^7.1.21",
     "croner": "^11.2.1",
     "ipaddr.js": "^2.5.0",

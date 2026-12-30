@@ -14,7 +14,6 @@ const newsSchema = z.object({
     keywords: z.array(z.string()).default([]),
     feedDescription: z.string().optional(),
     summary: z.string().transform(currentSummary).optional(),
-    summaryEvidenceChecked: z.boolean().optional(),
 });
 
 export const createNewsSchema = newsSchema.omit({ id: true });
@@ -45,23 +44,6 @@ function parseArticle(raw: unknown, id: string) {
         return undefined;
     }
 }
-export function legacyArticles(data: Record<string, unknown>) {
-    const items = new Map<string, News>();
-    for (const [id, raw] of Object.entries(data)) {
-        const old = parseArticle(raw, id);
-        if (!old) continue;
-        if (!old.summaryEvidenceChecked && old.summary && /\d/.test(old.summary)) delete old.summary;
-        const item = newsFactory(old);
-        const prior = items.get(item.id);
-        if (
-            !prior ||
-            item.published > prior.published ||
-            (+item.published === +prior.published && !prior.summary && item.summary)
-        )
-            items.set(item.id, item);
-    }
-    return [...items.values()].sort((a, b) => +b.published - +a.published).slice(0, 100);
-}
 
 export class KVRepository {
     readonly workers: WorkerStore;
@@ -79,13 +61,9 @@ export class KVRepository {
         return [`${this.prefix}:article:${id}`, `${this.prefix}:summary:${id}`] as const;
     }
     async snapshot(retry = true): Promise<{ meta: Publication | null; news: News[] }> {
-        let root = await this.kv.root(this.key);
-        if (this.key === "news-prd" && (!root || !Object.keys(root).length)) {
-            // Production only. The legacy hash stays available for rollback.
-            root = await this.kv.root("news");
-        }
-        if (!root?.revision) return { meta: null, news: legacyArticles(root ?? {}) };
-        const meta = publication.parse(root.feed);
+        const root = await this.kv.root(this.key);
+        if (root === null) return { meta: null, news: [] };
+        const meta = publication.parse(root);
         const values = await this.kv.members(
             this.key,
             meta.revision,
@@ -116,7 +94,6 @@ export class KVRepository {
                 summary.data.text
             ) {
                 item.summary = summary.data.text;
-                item.summaryEvidenceChecked = true;
             }
             news.push(item);
         });
@@ -139,16 +116,12 @@ export class KVRepository {
         const meta = publication.parse({ ids, revision: crypto.randomUUID(), fingerprint, publishedAt });
         const removed = previous?.ids.filter((id) => !ids.includes(id)) ?? [];
         const records = news.map((item) => {
-            const { summary, summaryEvidenceChecked, ...article } = item;
+            const { summary, ...article } = item;
             const [articleKey, summaryKey] = this.keys(item.id);
             return {
                 articleKey,
                 summaryKey,
                 article: JSON.stringify(article),
-                summary:
-                    !previous && summary
-                        ? JSON.stringify({ version: summaryVersion(item, this.profile), text: summary })
-                        : "",
             };
         });
         const result = await this.kv.publish(

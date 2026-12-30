@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Configuration](configuration.md) · [Operations](operations.md)
 
-The [provider factory](../src/services/provider.ts) selects Groq, Microsoft Foundry or an OpenAI-compatible server for model-backed operation. Local mode uses deterministic topic matching and publisher excerpts. The [storage interface](../src/dao/storage.ts) separates feed and worker operations from the [SQLite](../src/dao/sqlite.ts) and [Upstash](../src/dao/upstash.ts) implementations. Both paths use the same article identity, publication revisions and summary validation. See [provider settings](configuration.md#choose-an-ai-provider).
+The [provider factory](../src/services/provider.ts) selects Groq, Microsoft Foundry or an OpenAI-compatible server for model-backed operation. Local mode uses deterministic topic matching and publisher excerpts. The [storage interface](../src/dao/storage.ts) separates feed and worker operations from the [SQLite](../src/dao/sqlite.ts) and [Redis](../src/dao/redis.ts) implementations. Both paths use the same article identity, publication revisions and summary validation. See [provider settings](configuration.md#choose-an-ai-provider).
 
 The system answers two different questions. **What should we read this week?** A scheduled refresh selects articles using titles and team interests. **What does each article report?** A separate queue reads the selected pages and writes short summaries. Readers can use the feed while summaries are still running.
 
@@ -47,7 +47,7 @@ The [theme script](../src/resources/theme.js) runs before the stylesheet loads. 
 
 The [entry point](../src/app.ts) starts listening before refresh. By default, a fresh feed skips initial RSS collection. The next refresh is due at the stored publication time plus the configured interval. A minute timer checks deadlines and calendar-window changes while the process is awake. Changed preferences, feeds, model or selection size invalidate the startup cache. An empty collection or failed ranking keeps the prior selection. With no stored feed, a ranking failure publishes recent candidates.
 
-SQLite uses a transaction for each publication, guarded summary write and consistent member read. In Upstash, a Redis script compares the expected revision before publishing. Reads fetch the root hash and batch the articles and summaries in a revision-checked MGET. If publication intervenes, the reader retries once. Homepage and ranking reads share a five-second process cache invalidated on local writes. Readiness bypasses this cache. A late summary write cannot overwrite a newer publication. Keep one writer per environment because separate workers can still spend quota on duplicate work.
+SQLite uses a transaction for each publication, guarded summary write and consistent member read. In Redis, a Lua script compares the expected revision before publishing. Reads fetch the feed field of the root hash and batch the articles and summaries in a revision-checked MGET. If publication intervenes, the reader retries once. Homepage and ranking reads share a five-second process cache invalidated on local writes. Readiness bypasses this cache. A late summary write cannot overwrite a newer publication. Keep one writer per environment because separate workers can still spend quota on duplicate work.
 
 ## HTTP interface
 

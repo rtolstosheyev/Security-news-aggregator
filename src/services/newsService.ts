@@ -2,9 +2,8 @@ import { z } from "zod";
 import { digest, type Publication } from "../dao/persistence";
 import { articleId } from "../articleId";
 import { SummaryError } from "./summaryError";
-import { Redis } from "@upstash/redis";
 import { SQLiteStore } from "../dao/sqlite";
-import { UpstashStore } from "../dao/upstash";
+import { RedisStore } from "../dao/redis";
 import { localRanking } from "./provider";
 import { ENV, PROFILE, provider } from "../configs/configProvider";
 import { KVRepository, type News } from "../dao/db";
@@ -14,20 +13,12 @@ import { summarizeArticle } from "./scrapingService";
 
 function storage() {
     if (ENV.STORAGE_PROVIDER === "sqlite") return new SQLiteStore(ENV.SQLITE_PATH);
-    if (!ENV.UPSTASH_REDIS_REST_TOKEN || !ENV.UPSTASH_REDIS_REST_URL)
-        throw new Error("Missing Upstash credentials");
-    return new UpstashStore(
-        new Redis({
-            url: ENV.UPSTASH_REDIS_REST_URL,
-            token: ENV.UPSTASH_REDIS_REST_TOKEN,
-            signal: () => AbortSignal.timeout(10000),
-            retry: { retries: 1 },
-        }),
-    );
+    if (!ENV.REDIS_URL) throw new Error("Missing REDIS_URL");
+    return new RedisStore(new Bun.RedisClient(ENV.REDIS_URL, { connectionTimeout: 10000, maxRetries: 3 }));
 }
 export const repository = new KVRepository(
     storage(),
-    ENV.STORAGE_PROVIDER === "sqlite" ? "feed" : ENV.UPSTASH_REDIS_REST_KEY,
+    ENV.STORAGE_PROVIDER === "sqlite" ? "feed" : ENV.REDIS_KEY,
     PROFILE,
 );
 

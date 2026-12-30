@@ -24,23 +24,30 @@ const other = newsFactory({
 });
 const summary = "• Source — The gateway vendor has released a security update for all affected products.";
 
-test("credentials are optional, partial configurations fail closed and old deployments still work", () => {
+test("credentials are optional, partial configurations fail closed and Redis is selected independently", () => {
     const empty = validateEnvironment({}, false);
     expect(empty.STORAGE_PROVIDER).toBe("sqlite");
     expect(modelProvider(empty)).toBeUndefined();
     const env = validateEnvironment(
         {
             GROQ_API_KEY: "fixture",
-            UPSTASH_REDIS_REST_TOKEN: "fake",
-            UPSTASH_REDIS_REST_URL: "https://example.org",
+            REDIS_URL: "redis://localhost:6379",
         },
         false,
     );
     expect(env.AI_PROVIDER).toBe("groq");
-    expect(env.STORAGE_PROVIDER).toBe("upstash");
-    expect(() => validateEnvironment({ UPSTASH_REDIS_REST_TOKEN: "fake" }, false)).toThrow(
-        /UPSTASH_REDIS_REST_URL/,
-    );
+    expect(env.STORAGE_PROVIDER).toBe("redis");
+    expect(() => validateEnvironment({ STORAGE_PROVIDER: "redis" }, false)).toThrow(/REDIS_URL/);
+    for (const url of [
+        "https://secret@host.test",
+        "redis:///0",
+        "redis://host.test/not-a-db",
+        "redis://host.test/?token=secret",
+    ]) {
+        expect(() => validateEnvironment({ REDIS_URL: url }, false)).toThrow(
+            /^Missing or invalid environment settings: REDIS_URL$/,
+        );
+    }
     expect(() => validateEnvironment({ AI_PROVIDER: "foundry" }, false)).toThrow(/AI_MODEL/);
     expect(() => validateEnvironment({ AI_PROVIDER: "groq" }, false)).toThrow(/GROQ_API_KEY/);
     expect(() => validateEnvironment({ AI_BASE_URL: "https://example.org" }, false)).toThrow(/AI_PROVIDER/);

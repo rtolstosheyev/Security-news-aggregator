@@ -1,7 +1,7 @@
 import type { Publication } from "./persistence";
 
 export interface Storage {
-    root(key: string): Promise<Record<string, unknown> | null>;
+    root(key: string): Promise<unknown>;
     members(key: string, revision: string, keys: string[]): Promise<unknown[] | number>;
     publish(
         key: string,
@@ -16,4 +16,4 @@ export interface Storage {
     set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
     defer(key: string, deadline: number): Promise<void>;
 }
-export type ArticleRecord = { articleKey: string; summaryKey: string; article: string; summary: string };
+export type ArticleRecord = { articleKey: string; summaryKey: string; article: string };

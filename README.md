@@ -61,9 +61,9 @@ SQLITE_PATH=./news.sqlite
 | Choose independently | Options |
 | --- | --- |
 | Ranking and summaries | Local topic matching and publisher excerpts, Groq, Microsoft Foundry, or a local or hosted OpenAI-compatible model |
-| Persistence | SQLite on a writable disk or Upstash Redis over REST |
+| Persistence | SQLite on a writable disk or [Redis-compatible storage](docs/configuration.md#redis-connection) over TCP or TLS |
 
-[Configure a model deployment, API key and custom headers](docs/configuration.md#choose-an-ai-provider). Existing Groq and Upstash credentials still select those providers automatically. Keep the SQLite file on persistent storage if the feed must survive container replacement.
+[Configure a model deployment, API key and custom headers](docs/configuration.md#choose-an-ai-provider). Set `REDIS_URL` to connect to Redis or Valkey. Use a native connection string and set `REDIS_KEY` separately for each environment. Keep the SQLite file on persistent storage if the feed must survive container replacement.
 
 ### 3. Start the server
 

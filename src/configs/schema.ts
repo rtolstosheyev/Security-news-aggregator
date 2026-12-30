@@ -74,17 +74,23 @@ export function validateEnvironment(env: NodeJS.ProcessEnv, mail: boolean) {
             GROQ_API_KEY: text.optional(),
             GROQ_MODEL: text.optional(),
             GROQ_SUMMARY_FALLBACK_MODEL: text.optional(),
-            STORAGE_PROVIDER: z
-                .enum(["upstash", "sqlite"])
-                .default(
-                    values.UPSTASH_REDIS_REST_URL || values.UPSTASH_REDIS_REST_TOKEN ? "upstash" : "sqlite",
-                ),
+            STORAGE_PROVIDER: z.enum(["redis", "sqlite"]).default(values.REDIS_URL ? "redis" : "sqlite"),
             SQLITE_PATH: text.default("./news.sqlite"),
-            UPSTASH_REDIS_REST_TOKEN: text.optional(),
-            UPSTASH_REDIS_REST_URL: z.url({ protocol: /^https$/ }).optional(),
-            UPSTASH_REDIS_REST_KEY: text
-                .default("news-prd")
-                .transform((key) => (key === "news" ? "news-prd" : key)),
+            REDIS_URL: z
+                .url({ protocol: /^rediss?$/ })
+                .refine((value) => {
+                    if (!URL.canParse(value)) return false;
+                    const url = new URL(value);
+                    return (
+                        Boolean(url.hostname) &&
+                        !url.hash &&
+                        !url.search &&
+                        /^\/?[0-9]*$/.test(url.pathname) &&
+                        url.port !== "0"
+                    );
+                })
+                .optional(),
+            REDIS_KEY: text.default("news-local"),
             USE_CACHED_FEED: z.enum(["0", "1"]).default("1"),
             PORT: z.coerce.number().int().min(1).max(65535).default(3000),
             ...(mail ? { MAIL_USERNAME: z.email(), MAIL_PASSWORD: text, MAIL_HOST: text } : {}),
@@ -93,10 +99,7 @@ export function validateEnvironment(env: NodeJS.ProcessEnv, mail: boolean) {
             function invalid(key: string) {
                 ctx.addIssue({ code: "custom", path: [key], message: "Check provider settings" });
             }
-            if (v.STORAGE_PROVIDER === "upstash") {
-                if (!v.UPSTASH_REDIS_REST_URL) invalid("UPSTASH_REDIS_REST_URL");
-                if (!v.UPSTASH_REDIS_REST_TOKEN) invalid("UPSTASH_REDIS_REST_TOKEN");
-            }
+            if (v.STORAGE_PROVIDER === "redis" && !v.REDIS_URL) invalid("REDIS_URL");
             if (v.AI_PROVIDER === "groq" && !v.GROQ_API_KEY) invalid("GROQ_API_KEY");
             if (v.AI_PROVIDER === "foundry" || v.AI_PROVIDER === "openai-compatible") {
                 if (!v.AI_MODEL) invalid("AI_MODEL");

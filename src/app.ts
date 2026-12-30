@@ -29,11 +29,6 @@ async function refresh(initial = false) {
         await summaries.idle();
         let { meta, news } = await repository.snapshot();
         if (initial) quota.deferUntil(await repository.workers.cooldown());
-        if (!meta && news.length) {
-            // Preserve all valid legacy articles before selection can drop any of them.
-            meta = await repository.replace(news, null, "legacy", 0);
-            log("cache.migrated", { articles: news.length });
-        }
         state.lastPublishedAt = meta?.publishedAt ? new Date(meta.publishedAt).toISOString() : null;
         if (
             initial &&

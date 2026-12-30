@@ -109,9 +109,32 @@ Use `AI_HEADERS_JSON` for optional custom `X-*` string headers on compatible or 
 | `STORAGE_PROVIDER` | Configuration | When to use it |
 | --- | --- | --- |
 | `sqlite` | `SQLITE_PATH=./news.sqlite` by default | One app with a writable persistent directory. Use a separate file per environment. |
-| `upstash` | REST URL, token and environment key below | Existing Render deployments and hosts without durable local disks. |
+| `redis` | `REDIS_URL` and an environment-specific `REDIS_KEY` | A writable Redis-compatible endpoint with scripting enabled. |
 
-With no explicit choice, either Upstash REST credential selects Upstash and both credentials are then required. Otherwise the app opens SQLite with Bun's built-in driver. The Redis key alone does not select Upstash. SQLite uses transactions and WAL mode. Mount the directory containing the database and its journal files on a durable volume. Stop the app before copying the database or use SQLite's backup tools. Switching storage starts with the selected store's own data. There is no automatic cross-store migration. Switch back to the original settings to read the old feed.
+With no explicit choice, a nonblank `REDIS_URL` selects Redis. Otherwise the app opens SQLite with Bun's built-in driver. SQLite uses transactions and WAL mode. Mount the directory containing the database and its journal files on a durable volume. Stop the app before copying the database or use SQLite's backup tools. Switching storage starts with the selected store's own data. There is no automatic cross-store migration. Switch back to the original settings to read the old feed.
+
+### Redis connection
+
+Use the native TCP connection string from your Redis service. The application uses Bun's built-in client. No vendor SDK or REST token is required.
+
+```dotenv
+STORAGE_PROVIDER=redis
+REDIS_URL=redis://127.0.0.1:6379/0
+REDIS_KEY=news-local
+```
+
+For hosted services use TLS and replace the example credentials privately. Percent-encode reserved characters in credentials. The optional numeric path selects a database when supported by the server.
+
+```dotenv
+STORAGE_PROVIDER=redis
+REDIS_URL=rediss://default:password@redis.example.org:6380/0
+REDIS_KEY=news-test
+```
+
+- Set `REDIS_KEY=news-prd` for production. The default is `news-local`. Each instance uses its root hash and related `<root>:v2:*` keys. Give one writer access to each root.
+- Set `STORAGE_PROVIDER=redis` explicitly on hosted services so a missing URL fails startup. Old REST settings are ignored. See [switching databases](operations.md#redis-migration-and-rollback).
+- Use a single writable endpoint supporting `EVAL`, `GET`, `MGET`, `SET` with `EX` and `PXAT`, `HGET`, `HSET`, `PERSIST`, `EXPIRE` and `DEL`. The client may also require authentication and database selection. Multi-key operations must run together on one shard. The app does not discover cluster nodes or Sentinel primaries.
+- The storage suite has been exercised on Redis 7 and Valkey 8. HTTP-only endpoints are unsupported. Never log the connection URL or include it in a PR.
 
 ### Other settings
 
@@ -120,8 +143,6 @@ With no explicit choice, either Upstash REST credential selects Upstash and both
 | `GROQ_API_KEY` | Authorizes ranking and summaries. |
 | `GROQ_SUMMARY_FALLBACK_MODEL` | Optional second Groq model for a rejected summary. Choose a different model with structured output support. Leave unset to avoid an extra generation. Provider rate limits never trigger a model switch. |
 | `GROQ_MODEL` | Overrides `ai_model` when nonblank. Choose a model available to the account that supports structured responses. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | HTTPS endpoint and token with permission for hash and string reads and writes, MGET, DEL, EVAL, RENAME, EXPIRE and PERSIST. |
-| `UPSTASH_REDIS_REST_KEY` | Defaults to `news-prd`. The former production value `news` resolves to `news-prd`. Use `news-local` locally and `news-test` for the shared test service. Reserve the entire corresponding `:v2:` prefix. |
 | `AI_TIMEOUT_MS` | Ranking and summary generation timeout per call in milliseconds. Defaults to 45000. Use 1000–300000 for slower local models. |
 | `USE_CACHED_FEED` | Defaults to `1`. Reuse a complete, fresh selection for the current review window and preferences. Set to `0` to force collection on startup. Ranking and summary caches remain active. |
 | `CHROMIUM_CHANNEL` | Optional installed browser channel such as `chrome`. Leave unset in the Playwright image. |
