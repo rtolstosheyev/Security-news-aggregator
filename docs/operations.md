@@ -69,6 +69,12 @@ Compare two samples from the same process. A decrease in `uptimeSeconds` indicat
 | `rateLimited` | A local request budget was exhausted. Check `ai.limited` separately for provider throttling. |
 | `aiCalls`, `inputTokens`, `outputTokens` | Successful calls and reported usage for this process. Failed attempts and other deployments can also consume provider quota. |
 
+## Existing summaries after the validation update
+
+Redis reads remove placeholder fields such as `none`, `identify` and `confirmed_losses`. A valid issue can remain visible without an action. Invalid issues and old summaries containing digits without the `summaryEvidenceChecked` flag are treated as missing. On startup or refresh the existing queue regenerates them under the normal quota controls. This can temporarily increase usage by one generation per affected article before retries.
+
+Successful writes retain the flag across refreshes. A failed generation stays unavailable until a retry or the next queue load. Check the failed count at `/metrics` and the provider cooldown before using **Retry Summaries**. Opening the feed or reading the digest does not start regeneration.
+
 ## Groq daily quota
 
 ![Recovery paths for feed ranking, AI Top 5 and summary retries](diagrams/recovery.svg)

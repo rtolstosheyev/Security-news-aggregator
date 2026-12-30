@@ -12,6 +12,7 @@ const newsSchema = z.object({
     published: z.date(),
     keywords: z.array(z.string()).default([]),
     summary: z.string().transform(currentSummary).optional(),
+    summaryEvidenceChecked: z.boolean().optional(),
 });
 
 export const createNewsSchema = newsSchema.omit({ id: true });
@@ -45,7 +46,11 @@ export class KVRepository {
         const news = Object.entries(data).flatMap(([id, raw]) => {
             try {
                 const item = typeof raw === "string" ? JSON.parse(raw) : raw;
-                return [newsSchema.parse({ ...item, id, published: new Date(item.published) })];
+                const article = newsSchema.parse({ ...item, id, published: new Date(item.published) });
+                // Recheck old numeric claims once against the article before displaying them.
+                if (!article.summaryEvidenceChecked && article.summary && /\d/.test(article.summary))
+                    delete article.summary;
+                return [article];
             } catch {
                 log("cache.invalid_record");
                 return [];

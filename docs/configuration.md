@@ -81,4 +81,4 @@ Use [.env.example](../.env.example) locally. Configure the corresponding environ
 
 The [mail service](../src/services/mailService.ts) sends titles and links to the configured subscribers. Set `MAIL_HOST` to the Nodemailer service identifier, `MAIL_USERNAME` to the sender account and `MAIL_PASSWORD` to its credential. If you include the email block, supply both enabled and cron even when delivery is disabled. Review the five-field cron expression and server time zone. The schema accepts digits and wildcards. The repository expression `21 17 * * 3` means Wednesday at 17:21.
 
-The digest runs only on its schedule. A restart does not send an extra copy. Addresses are sent via BCC. Replace the existing subscriber list with intended recipients before enabling it. For local tests keep it disabled.
+The digest runs only on its schedule. A restart does not send an extra copy. The digest includes each headline, source URL and available summary. Missing summaries are omitted without initiating AI calls. Addresses are sent via BCC. Replace the existing subscriber list with intended recipients before enabling it. For local tests keep it disabled.
