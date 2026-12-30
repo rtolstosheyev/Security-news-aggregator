@@ -32,13 +32,17 @@ The [workflow](../.github/workflows/ci.yml) publishes to `ghcr.io/rtolstosheyev/
 
 1. Merge into `develop` and check **Verify and publish**. Match the digest in the deployment job summary to the test service's Render Events. Wait for **Live**, then check readiness, article dates, AI Top 5, summary progress and Excel export.
 2. Open a PR from `develop` to `master`. Inspect the diff, dependency review, CodeQL, test results and Docker build. Merge and wait for the `master` checks. Production stays on the previous release.
-3. Choose a new, increasing `MAJOR.MINOR.PATCH` version. Review the remote commit before tagging. The following example would release `0.2.1` immediately when pushed. Substitute the intended version.
+3. Choose a new, increasing `MAJOR.MINOR.PATCH` version. Review the remote commit before tagging. Set `VERSION` to an unused version higher than the last release. Review the commit and tags before running the second block. Pushing the tag starts production delivery.
 
    ```sh
    git fetch origin master --tags
    git log -1 --oneline origin/master
-   git tag -a 0.2.1 origin/master -m "Release 0.2.1"
-   git push origin refs/tags/0.2.1
+   git tag --sort=-version:refname | head -5
+   ```
+
+   ```sh
+   git tag -a "${VERSION:?Set VERSION to a new release number}" origin/master -m "Release $VERSION" &&
+     git push origin "refs/tags/$VERSION"
    ```
 
 4. Push one tag at a time. Publishing a GitHub Release page for an existing tag does not trigger a second build. The tag must contain three numeric components without leading zeroes, a `v` prefix or a prerelease suffix. The commit must be reachable from `master`. A lower version can be published but cannot replace a newer release on Render. Delete and force-update events do not publish.
@@ -47,6 +51,8 @@ The [workflow](../.github/workflows/ci.yml) publishes to `ghcr.io/rtolstosheyev/
 ### Render configuration and rollback
 
 Use image-backed services pointing to the same GHCR repository. Give Render pull access and store each service's **plain** deploy hook in the corresponding Actions secret. Remove any existing `imgURL` or `ref` override from the hook. The workflow supplies the [Render image override](https://render.com/docs/deploy-hooks) as a URL-encoded `ghcr.io/rtolstosheyev/security-news-aggregator@sha256:…`. Both environments deploy the build's digest even if another run moves a tag. For manual deployments, pin each service to a known-good digest in Render. The hook override applies to a single deployment. Old `latest` and `stable` aliases no longer advance. Disable any independent branch-based production deployment.
+
+For a manual test rollout, open the successful `develop` run and copy the full `ghcr.io/rtolstosheyev/security-news-aggregator@sha256:…` reference from the deployment summary. In the test service’s Render settings, check the saved image URL before starting a manual deploy. If it still ends with `:latest`, replace it with the verified reference. Match the requested image reference in Render Events with the job summary. The registry tag identifies the run, while the digest pins the image content.
 
 **Set the Redis key on each service separately.** Two keys in the same database separate records but share credentials and quotas. Keep hook URLs and tokens out of logs. Restrict release tag creation, updates and deletion to trusted maintainers using GitHub rulesets. The workflow on the tagged commit determines what runs.
 

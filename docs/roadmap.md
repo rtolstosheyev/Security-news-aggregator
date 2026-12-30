@@ -20,7 +20,7 @@ Expand the evaluation set as real review errors emerge. Keep synthetic fixtures 
 | Testing | Generate date windows and candidate lists for property-based tests. | Across daylight saving boundaries and duplicates, selection respects the window, unique IDs and configured limit. |
 | Accessibility | Test reading order and announcements with a screen reader. | Apply, Reset, AI Top 5 and retries work by keyboard. A screen reader announces loading and failure states. |
 | Delivery | Verify the rollout after the Render hook with a bounded wait. | Report the expected release ID, readiness and article age separately. An old instance returning HTTP 200 must not pass as the new release. |
-| Supply chain | Verify the published digest and provenance in the promotion workflow. | Reject artifacts from a different repository or workflow before invoking the deployment hook. |
+| Supply chain | Extend the test digest check to production and verify build provenance before promotion. | Reject artifacts from a different repository or workflow before invoking the deployment hook. |
 
 ## When to add infrastructure
 
