@@ -1,3 +1,4 @@
+import { SummaryError } from "../services/summaryError";
 import { quota } from "../services/quota";
 import { counters, log } from "../telemetry";
 import type { News } from "../dao/db";
@@ -31,20 +32,17 @@ export class SummaryQueue {
         this.tail = this.tail.then(async () => {
             if (this.stopped) return;
             this.states.set(id, { status: "generating" });
-            const summary =
-                quota.remaining() > 90
-                    ? undefined
-                    : await Promise.resolve()
-                          .then(() => this.generate(article))
-                          .catch(() => undefined);
-            if (summary) {
+            try {
+                if (quota.remaining() > 90) throw new SummaryError("quota");
+                const summary = await this.generate(article);
+                if (!summary) throw new SummaryError("validation");
                 this.states.set(id, { status: "ready", summary });
-                return;
+            } catch (error) {
+                const reason = error instanceof SummaryError ? error.reason : "unknown";
+                counters.summaryFailures++;
+                log("summary.failed", { id, reason });
+                this.states.set(id, { status: "failed", reason });
             }
-
-            counters.summaryFailures++;
-            log("summary.failed", { id });
-            this.states.set(id, { status: "failed" });
         });
     }
 

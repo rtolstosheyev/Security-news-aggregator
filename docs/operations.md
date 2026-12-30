@@ -75,6 +75,21 @@ Redis reads remove placeholder fields such as `none`, `identify` and `confirmed_
 
 Successful writes retain the flag across refreshes. A failed generation stays unavailable until a retry or the next queue load. Check the failed count at `/metrics` and the provider cooldown before using **Retry Summaries**. Opening the feed or reading the digest does not start regeneration.
 
+## Diagnose missing summaries
+
+Check `GET /api/summaries` for the failed row’s `reason` and match its ID to the `summary.failed` log. Provider error bodies and article text stay out of these diagnostics.
+
+| Reason | What to check |
+| --- | --- |
+| `source` | Check the publisher and `summary.download_failed`. A timeout, HTTP 408 or 5xx gets one retry. A usable RSS description can substitute for the page after the next feed refresh. |
+| `quota` | Check `aiRetryAfterSeconds` before retrying. |
+| `provider` | Check the Groq model and credentials. Transient errors can retry once. |
+| `validation` | The generated issue failed checks and no suitable publisher excerpt was available. Review the original link. |
+| `storage` | Check Redis write access, latency and quota. |
+| `unknown` | Investigate the worker for an unexpected error. |
+
+A **Source** row is a cached publisher excerpt. Look for `summary.excerpt` in the logs. The `summary.rss` event identifies use of the feed description. An optional second model shares the retry budget with transient provider failures. The short 429 cooldown below is handled separately.
+
 ## Groq daily quota
 
 ![Recovery paths for feed ranking, AI Top 5 and summary retries](diagrams/recovery.svg)

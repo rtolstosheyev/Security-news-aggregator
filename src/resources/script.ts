@@ -1,3 +1,4 @@
+import type { FailureReason } from "../services/summaryError";
 import type { SummarySnapshot } from "../api";
 declare global {
     interface Window {
@@ -41,6 +42,7 @@ const body = required(table.tBodies[0]);
 const summaryHeader = required(table.tHead?.rows[0]?.cells[1]);
 const articles = [...body.rows];
 const symbols = {
+    Source: "M3 4h6v12H3z M11 4h6v12h-6z",
     Issue: "M10 2a8 8 0 1 0 0 16 8 8 0 1 0 0-16M10 6v5m0 3v.1",
     Impact: "M2 10h4l3-7 3 14 3-7h3",
     Action: "M3 10l5 5 9-10",
@@ -52,7 +54,7 @@ function showSummary(cell: HTMLTableCellElement, text: string) {
     const lines = text
         .trim()
         .split("\n")
-        .map((line) => /^• (Issue|Impact|Action) — (.+)$/.exec(line));
+        .map((line) => /^• (Issue|Impact|Action|Source) — (.+)$/.exec(line));
     const list = document.createElement("dl");
     for (const match of lines) {
         if (!match?.[1] || !match[2]) {
@@ -134,6 +136,14 @@ toggle.onclick = () => {
     renderSummaries();
 };
 
+const failures: Record<FailureReason, string> = {
+    source: "Could not read the article. Open the headline to view the source.",
+    quota: "AI limit reached. Retry after the cooldown.",
+    provider: "AI service unavailable. Retry shortly.",
+    validation: "Could not verify the summary. Check the original article.",
+    storage: "Could not save the summary. Retry shortly.",
+    unknown: "Summary failed. Retry or open the original article.",
+};
 async function updateSummaries(ids?: string[]) {
     if (polling) return;
     clearTimeout(timer);
@@ -174,9 +184,12 @@ async function updateSummaries(ids?: string[]) {
             }
             if (state?.status === "queued" || state?.status === "generating") pending = true;
             cell.dataset.status =
-                { queued: "Queued", generating: "Generating…", failed: "Unavailable", ready: "" }[
-                    state?.status ?? "ready"
-                ] || "Feed changed · reload";
+                {
+                    queued: "Queued",
+                    generating: "Generating…",
+                    failed: failures[state?.reason ?? "unknown"],
+                    ready: "",
+                }[state?.status ?? "ready"] || "Feed changed · reload";
         }
     } catch {
         pending = true;

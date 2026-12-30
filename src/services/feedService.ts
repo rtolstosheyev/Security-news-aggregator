@@ -7,7 +7,20 @@ export function parseArticles(xml: string, start: Date, end: Date) {
     return parseFeed(xml).items.flatMap((item) => {
         if (!item.published || item.published < start || item.published >= end) return [];
         const parsed = createNewsSchema.safeParse(item);
-        return parsed.success ? [newsFactory(parsed.data)] : [];
+        if (!parsed.success) return [];
+        const description = item.description
+            ?.slice(0, 8000)
+            .replace(/<[^>]*>/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+        return [
+            newsFactory({
+                ...parsed.data,
+                ...(description && description.length >= 60 && description !== parsed.data.title
+                    ? { feedDescription: description.slice(0, 3000) }
+                    : {}),
+            }),
+        ];
     });
 }
 

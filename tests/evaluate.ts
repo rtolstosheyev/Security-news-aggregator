@@ -2,7 +2,7 @@ import { generateText } from "ai";
 import type { LanguageModel } from "ai";
 import { examples, stories, checkSummary, scoreRanking } from "./quality";
 import { rankingOptions } from "../src/services/aiService";
-import { summaryOptions } from "../src/services/summaryFormat";
+import { summaryRequest } from "../src/services/summaryFormat";
 import { reducedTemplate } from "../src/templates/aiTemplates";
 
 export async function evaluate(modelId: string, model: LanguageModel) {
@@ -36,9 +36,9 @@ export async function evaluate(modelId: string, model: LanguageModel) {
         };
     }
     for (const example of examples) {
-        const options = summaryOptions(example.article);
+        const { options, resolve } = summaryRequest(example.article);
         const result = await generateText({ ...options, ...settings(options) });
-        console.log(checkSummary(example, result.output));
+        console.log(checkSummary(example, resolve(result.output)));
     }
     const options = rankingOptions(
         stories,

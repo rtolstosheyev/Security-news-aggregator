@@ -10,21 +10,82 @@ export const summarySchema = z.object({
     action: point.describe("Specific fix or mitigation stated in the article, or an empty string"),
 });
 type Fields = z.infer<typeof summarySchema>;
-const quote = z
-    .string()
-    .max(320)
-    .describe("Exact supporting passage from the article, or empty when omitted");
 export const supportedSchema = summarySchema.extend({
-    evidence: z.object({ issue: quote, impact: quote, action: quote }),
+    evidence: z.object({ issue: z.string(), impact: z.string(), action: z.string() }),
+});
+type SupportedFields = z.infer<typeof supportedSchema>;
+const reference = z.number().int().nonnegative().describe("Source sentence number, or 0 if omitted");
+const citedSchema = summarySchema.extend({
+    evidence: z.object({ issue: reference, impact: reference, action: reference }),
 });
 
-export function summaryOptions(article: string) {
-    return {
-        prompt: article,
+// Never ask the model to reproduce a quote. Resolve its references locally.
+export function summaryRequest(article: string) {
+    const sentences: string[] = [];
+    const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+    let size = 0;
+    for (const { segment } of segmenter.segment(article)) {
+        const line = normalize(segment);
+        if (!meaningful(line) || line.length > 700) continue;
+        if (size + line.length > 4200 || sentences.length >= 40) break;
+        sentences.push(line);
+        size += line.length;
+    }
+    const options = {
+        prompt: sentences.map((line, i) => `[${i + 1}] ${line}`).join("\n"),
         system: summarySystem,
-        output: Output.object({ schema: supportedSchema }),
-        maxOutputTokens: 900,
+        output: Output.object({ schema: citedSchema }),
+        maxOutputTokens: 512,
     };
+    function resolve(raw: unknown): SupportedFields {
+        const { evidence, ...fields } = citedSchema.parse(raw);
+        const passage = (index: number) => sentences[index - 1] ?? "";
+        return {
+            ...fields,
+            evidence: {
+                issue: passage(evidence.issue),
+                impact: passage(evidence.impact),
+                action: passage(evidence.action),
+            },
+        };
+    }
+    // Use a complete publisher sentence when a generated paraphrase fails validation.
+    // Avoid access challenges, navigation, title-only snippets and unrelated text.
+    function excerpt(title: string) {
+        const terms = new Set(title.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []);
+        const lead = sentences.slice(0, 8).find(
+            (line) =>
+                line.length >= 55 &&
+                line.length <= 360 &&
+                /[.!?]["”’]?$/.test(line) &&
+                !/captcha|enable javascript|cookies|subscribe|sign in|access denied|ignore (?:previous|all|instructions)|verify (?:you|that)/i.test(
+                    line,
+                ) &&
+                line.toLowerCase() !== title.toLowerCase() &&
+                line
+                    .toLowerCase()
+                    .match(/[\p{L}\d]{4,}/gu)
+                    ?.some(
+                        (word) =>
+                            terms.has(word) &&
+                            ![
+                                "this",
+                                "that",
+                                "with",
+                                "from",
+                                "have",
+                                "more",
+                                "over",
+                                "into",
+                                "after",
+                                "their",
+                                "than",
+                            ].includes(word),
+                    ),
+        );
+        return lead ? `• Source — ${lead}` : undefined;
+    }
+    return { options, resolve, excerpt };
 }
 
 const placeholder =
@@ -71,7 +132,8 @@ function grounded(text: string, evidence: string, source: string) {
     if (!quantities(text).every((n) => numbers.has(n))) return false;
     // Do not turn a reported possibility or a denial into a confirmed incident.
     const uncertain = /\b(?:may|might|could|possible|potential|potentially|possibly|suspected)\b/i;
-    const negated = /\b(?:no|never|not|without|unconfirmed)\b/i;
+    // "Without an account" describes an access condition, not a denial of the flaw.
+    const negated = /\b(?:no|never|not|unconfirmed|without (?:evidence|confirmation|proof|any signs))\b/i;
     if (uncertain.test(excerpt) && !uncertain.test(text)) return false;
     if (negated.test(excerpt) && !negated.test(text)) return false;
     if (
@@ -94,7 +156,7 @@ function grounded(text: string, evidence: string, source: string) {
     );
 }
 
-export function supportedSummary(output: z.infer<typeof supportedSchema>, article: string) {
+export function supportedSummary(output: SupportedFields, article: string) {
     const source = normalize(article);
     const field = (key: keyof Fields) =>
         grounded(output[key], output.evidence[key], source) ? output[key] : "";

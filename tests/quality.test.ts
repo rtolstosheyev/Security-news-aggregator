@@ -28,7 +28,10 @@ test("precision at five penalizes promotions and rejects invalid rankings", () =
 
 test("the evaluation uses production prompts and parses three offline Groq completions", async () => {
     const outputs: unknown[] = [
-        ...examples.map((example) => example.expected),
+        ...examples.map(({ expected }) => ({
+            ...expected,
+            evidence: { issue: 1, impact: 0, action: expected.action ? 2 : 0 },
+        })),
         { answers: [0, 2, 3, 5, 6].map((id) => ({ id, keywords: [] })) },
     ];
     const prompts: string[] = [];

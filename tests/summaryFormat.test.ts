@@ -1,3 +1,4 @@
+import { summaryRequest } from "../src/services/summaryFormat";
 import { expect, test } from "bun:test";
 import {
     supportedSummary,
@@ -93,6 +94,34 @@ test("numeric claims must match their own evidence, including scale and versions
                 evidence: { ...output.evidence, issue: "Authorities seized $142 million." },
             },
             "Authorities seized $142 million.",
+        ),
+    ).toBeUndefined();
+});
+
+test("numbered citations preserve the exact source and fail closed on invalid claims", () => {
+    const sentence =
+        "Orchid released version 6.3.4 to fix a flaw allowing visitors without an account to run code.";
+    const { resolve, excerpt, options } = summaryRequest(sentence);
+    expect(options.prompt).toBe(`[1] ${sentence}`);
+    const fields = {
+        issue: "Orchid released version 6.3.4 to fix a flaw",
+        impact: "",
+        action: "",
+        evidence: { issue: 1, impact: 0, action: 0 },
+    };
+    expect(supportedSummary(resolve(fields), sentence)).toBe(`• Issue — ${fields.issue}`);
+    expect(
+        supportedSummary(resolve({ ...fields, issue: "Orchid released version 6.3.3" }), sentence),
+    ).toBeUndefined();
+    expect(
+        supportedSummary(resolve({ ...fields, evidence: { ...fields.evidence, issue: 2 } }), sentence),
+    ).toBeUndefined();
+    expect(excerpt("Orchid fixes login issue")).toBe(`• Source — ${sentence}`);
+    expect(excerpt("Unrelated vendor")).toBeUndefined();
+    expect(currentSummary(excerpt("Orchid fixes login issue"))).toBe(`• Source — ${sentence}`);
+    expect(
+        summaryRequest("Please enable JavaScript and cookies before visiting Orchid services.").excerpt(
+            "Orchid",
         ),
     ).toBeUndefined();
 });
