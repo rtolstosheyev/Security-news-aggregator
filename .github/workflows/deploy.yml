@@ -2,20 +2,36 @@ name: Deploy to Render
 
 on:
   workflow_call:
+    inputs:
+      digest:
+        required: true
+        type: string
     secrets:
       webhook:
         required: true
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   deploy:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/master')
-    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref_type == 'tag')
+    runs-on: ubuntu-24.04
+    concurrency: render-${{ github.ref_type == 'tag' && 'production' || 'test' }}
     steps:
-      - name: Trigger Render deployment
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/scripts/release.sh deploy
+      - name: Trigger Render with the exact GHCR image
         env:
           WEBHOOK_URL: ${{ secrets.webhook }}
+          DIGEST: ${{ inputs.digest }}
         run: |
           test -n "$WEBHOOK_URL"
-          curl --fail --silent --show-error --max-time 60 --output /dev/null "$WEBHOOK_URL"
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          image="ghcr.io/${GITHUB_REPOSITORY,,}@$DIGEST"
+          curl --fail --silent --show-error --max-time 60 --output /dev/null \
+            --url-query "imgURL=$image" "$WEBHOOK_URL"
+          echo "Requested Render deployment of \`$image\`" >> "$GITHUB_STEP_SUMMARY"

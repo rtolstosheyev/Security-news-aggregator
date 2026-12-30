@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 615" width="1080" height="615" role="img">
   <title>Checks, publication and deployment</title>
-  <desc>Pull requests stop after verification. A successful push to develop or master publishes an image for that branch.</desc>
+  <desc>PRs and master pushes stop after checks. Only develop and new release tags publish images.</desc>
   <rect width="1080" height="615" fill="#ffffff" />
   <defs>
     <marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
@@ -9,7 +9,7 @@
     </marker>
   </defs>
   <text font-size="28" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="40" y="48" fill="#102E48">Checks, publication and deployment</text>
-  <text font-size="17" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="40" y="79" fill="#415B72">Pull requests stop after verification. A successful push to develop or master publishes an image for that branch.</text>
+  <text font-size="17" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="40" y="79" fill="#415B72">PRs and master pushes stop after checks. Only develop and new release tags publish images.</text>
   <rect x="40" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="148" fill="#204E99">PR and push checks</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="181" fill="#253D53">Biome, Knip and TypeScript</text>
@@ -19,20 +19,20 @@
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="181" fill="#253D53">CodeQL and Bun audit</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="207" fill="#253D53">Weekly scans skip publication</text>
   <rect x="750" y="115" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#89500B">Pull requests only</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">Dependency Review</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#89500B">PRs and master pushes</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">Dependency Review on PRs</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="207" fill="#253D53">Docker build without a push</text>
   <rect x="395" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="323" fill="#086557">Verified push to GHCR</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">Branch tag and SHA tag</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="323" fill="#086557">Publish to GHCR</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">Version or latest plus SHA</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="382" fill="#253D53">SBOM and minimal provenance</text>
   <rect x="40" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="323" fill="#086557">develop  /  latest</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="356" fill="#253D53">Trigger test Render hook</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="356" fill="#253D53">Deploy digest to test</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="382" fill="#253D53">Test key · news-test</text>
   <rect x="750" y="290" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="323" fill="#89500B">master  /  stable</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Trigger production hook</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="323" fill="#89500B">Release tag  /  X.Y.Z</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Deploy digest from master</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Production key · news-prd</text>
   <rect x="40" y="465" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="498" fill="#086557">Check test rollout</text>

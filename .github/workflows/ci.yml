@@ -3,6 +3,7 @@ name: Verify and publish
 on:
   push:
     branches: [master, develop]
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
   schedule:
     - cron: '17 5 * * 1'
   pull_request:
@@ -10,6 +11,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: verify-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
 
 jobs:
   codeql:
@@ -71,18 +76,24 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
+      - run: bash .github/scripts/test-release.sh
       - run: bun run check
       - run: bunx playwright install --with-deps --only-shell chromium
       - run: bun run coverage
         env:
-          TEST_REDIS_PORT: ${{ job.services.redis.ports[6379] }}
+          TEST_REDIS_PORT: ${{ job.services.redis.ports['6379'] }}
       - name: Check Docker build
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
         run: docker build .
 
   publish:
     needs: [verify, codeql, dependencies]
-    if: github.event_name == 'push'
+    if: >-
+      github.event_name == 'push' && !github.event.deleted &&
+      (github.ref == 'refs/heads/develop' ||
+       (github.ref_type == 'tag' && github.event.created && !github.event.forced))
+    outputs:
+      digest: ${{ steps.build.outputs.digest || steps.existing.outputs.digest }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -91,6 +102,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - run: bash .github/scripts/release.sh
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -98,15 +111,30 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Reuse the published version on a rerun
+        id: existing
+        if: github.ref_type == 'tag'
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_REF_NAME"
+          if digest=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}' 2>error.log); then
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            test "$GITHUB_RUN_ATTEMPT" -gt 1 || { echo "Version already exists" >&2; exit 1; }
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          else
+            grep -Ei 'not found|manifest unknown' error.log
+          fi
       - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
           images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
           tags: |
             type=sha,format=long
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/develop' }}
-            type=raw,value=stable,enable=${{ github.ref == 'refs/heads/master' }}
+            type=ref,event=tag
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: build
+        if: steps.existing.outputs.digest == ''
         with:
           context: .
           push: true
@@ -119,12 +147,16 @@ jobs:
     needs: publish
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     uses: ./.github/workflows/deploy.yml
+    with:
+      digest: ${{ needs.publish.outputs.digest }}
     secrets:
       webhook: ${{ secrets.RENDER_WEBHOOK_DEPLOY_TEST }}
 
-  deploy-master:
+  deploy-production:
     needs: publish
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     uses: ./.github/workflows/deploy.yml
+    with:
+      digest: ${{ needs.publish.outputs.digest }}
     secrets:
       webhook: ${{ secrets.RENDER_WEBHOOK_DEPLOY }}

@@ -104,6 +104,16 @@ Ranking and new summaries share your Groq quota. Filtering, reading saved summar
 
 </details>
 
+## Releases
+
+A push to `develop` publishes `latest` and updates the test service. Merging into `master` runs verification only. Push a new numeric Git tag on a commit in `master` to publish the matching container version and deploy its digest to production.
+
+```sh
+docker pull ghcr.io/rtolstosheyev/security-news-aggregator:0.2.0
+```
+
+[Version history](https://github.com/rtolstosheyev/Security-news-aggregator/tags) · [Release and rollback guide](docs/operations.md#release-checklist) · [Delivery diagram](docs/diagrams/delivery.svg)
+
 ## Contributing
 
 Create a branch from `develop`. After installing dependencies and Chromium, run the checks from the repository root.

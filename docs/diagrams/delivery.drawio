@@ -8,7 +8,7 @@
         <mxCell id="title" vertex="1" parent="1" value="Checks, publication and deployment" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=28;fontColor=#102E48;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="40" y="20" width="1000" height="36" />
         </mxCell>
-        <mxCell id="sub" vertex="1" parent="1" value="Pull requests stop after verification. A successful push to develop or master publishes an image for that branch." style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=17;fontColor=#415B72;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="sub" vertex="1" parent="1" value="PRs and master pushes stop after checks. Only develop and new release tags publish images." style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=17;fontColor=#415B72;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="40" y="62" width="1000" height="25" />
         </mxCell>
         <mxCell id="checks" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
@@ -38,10 +38,10 @@
         <mxCell id="pr" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="750" y="115" width="290" height="116" />
         </mxCell>
-        <mxCell id="pr0" vertex="1" parent="pr" value="Pull requests only" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="pr0" vertex="1" parent="pr" value="PRs and master pushes" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="pr1" vertex="1" parent="pr" value="Dependency Review" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="pr1" vertex="1" parent="pr" value="Dependency Review on PRs" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="pr2" vertex="1" parent="pr" value="Docker build without a push" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
@@ -50,10 +50,10 @@
         <mxCell id="ghcr" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="395" y="290" width="290" height="116" />
         </mxCell>
-        <mxCell id="ghcr0" vertex="1" parent="ghcr" value="Verified push to GHCR" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="ghcr0" vertex="1" parent="ghcr" value="Publish to GHCR" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="ghcr1" vertex="1" parent="ghcr" value="Branch tag and SHA tag" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="ghcr1" vertex="1" parent="ghcr" value="Version or latest plus SHA" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="ghcr2" vertex="1" parent="ghcr" value="SBOM and minimal provenance" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
@@ -65,7 +65,7 @@
         <mxCell id="test0" vertex="1" parent="test" value="develop  /  latest" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="test1" vertex="1" parent="test" value="Trigger test Render hook" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="test1" vertex="1" parent="test" value="Deploy digest to test" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="test2" vertex="1" parent="test" value="Test key · news-test" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
@@ -74,10 +74,10 @@
         <mxCell id="prod" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="750" y="290" width="290" height="116" />
         </mxCell>
-        <mxCell id="prod0" vertex="1" parent="prod" value="master  /  stable" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="prod0" vertex="1" parent="prod" value="Release tag  /  X.Y.Z" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="prod1" vertex="1" parent="prod" value="Trigger production hook" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="prod1" vertex="1" parent="prod" value="Deploy digest from master" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="prod2" vertex="1" parent="prod" value="Production key · news-prd" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">

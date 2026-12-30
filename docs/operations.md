@@ -14,28 +14,53 @@ The hosted Render deployment is for testing only. The production label below ide
 
 ## Release checklist
 
-1. Open a PR into `develop`. Review the changes, automated tests, Docker build, dependency findings and code scanning results.
-2. After merge, check **Verify and publish** in GitHub Actions. A branch push runs verification and security checks before publishing to `ghcr.io/rtolstosheyev/security-news-aggregator`.
-3. Check that the Render service points to the intended image tag and has credentials to pull it. The workflow invokes that service's deploy hook. An accepted hook only confirms that Render received the request.
-4. Open the service's **Events** page. Match the deployment time and image digest to the publish job. Wait for **Live**, then check `/health/live`, `/health/ready`, article dates, AI Top 5, summary progress and an Excel download. Check for a newer deployment if the first one was canceled.
-5. Audit the target and candidate lockfiles separately with `bun audit`. GitHub alerts on the default branch can remain open while fixes are on `develop`. Compare package versions and advisory IDs because scanners can report different totals.
-6. Promote the tested changes with a PR from `develop` to `master`. A push to `master` builds a separate image for production. Repeat the checks against the production service.
+The [workflow](../.github/workflows/ci.yml) publishes to `ghcr.io/rtolstosheyev/security-news-aggregator`. The [release guard](../.github/scripts/release.sh) checks the source commit before publication and again before deployment.
 
-| Branch | Image tag | GitHub Actions secret | Render target | Redis key to configure |
-| --- | --- | --- | --- | --- |
-| `develop` | `latest` | `RENDER_WEBHOOK_DEPLOY_TEST` | Test | `news-test` |
-| `master` | `stable` | `RENDER_WEBHOOK_DEPLOY` | Production | `news-prd` |
+| Event | GHCR image tags | Render hook | Redis root |
+| --- | --- | --- | --- |
+| Pull request to either branch | Build check only | None | Disposable CI database |
+| Push to `develop` | `latest` and `sha-<full commit>` | `RENDER_WEBHOOK_DEPLOY_TEST` | `news-test` |
+| Push to `master` | Build check only | None | Disposable CI database |
+| New numeric release tag on a commit in `master` | Exact version and `sha-<full commit>` | `RENDER_WEBHOOK_DEPLOY` | `news-prd` |
+| Weekly schedule | Security scans only | None | None |
 
-The workflows select tags and hooks. **Set the Redis key on each service separately.** Two keys in the same database separate records but share credentials and quotas. Use different databases or access policies if environments need stronger isolation. Never paste hook URLs or tokens into logs or PR descriptions.
+### Prepare and release a version
+
+1. Merge into `develop` and check **Verify and publish**. Match the digest in the deployment job summary to the test service's Render Events. Wait for **Live**, then check readiness, article dates, AI Top 5, summary progress and Excel export.
+2. Open a PR from `develop` to `master`. Inspect the diff, dependency review, CodeQL, test results and Docker build. Merge and wait for the `master` checks. Production stays on the previous release.
+3. Choose a new, increasing `MAJOR.MINOR.PATCH` version. Review the remote commit before tagging. The following example would release `0.2.1` immediately when pushed. Substitute the intended version.
+
+   ```sh
+   git fetch origin master --tags
+   git log -1 --oneline origin/master
+   git tag -a 0.2.1 origin/master -m "Release 0.2.1"
+   git push origin refs/tags/0.2.1
+   ```
+
+4. Push one tag at a time. Publishing a GitHub Release page for an existing tag does not trigger a second build. The tag must contain three numeric components without leading zeroes, a `v` prefix or a prerelease suffix. The commit must be reachable from `master`. A lower version can be published but cannot replace a newer release on Render. Delete and force-update events do not publish.
+5. Check the versioned image, digest, SBOM and provenance in GHCR. Verify the production Render event for that digest, then repeat the test smoke checks. Hook acceptance only confirms receipt. Inspect `/health/live`, `/health/ready` and `/metrics` separately.
+
+### Render configuration and rollback
+
+Use image-backed services pointing to the same GHCR repository. Give Render pull access and store each service's **plain** deploy hook in the corresponding Actions secret. Remove any existing `imgURL` or `ref` override from the hook. The workflow supplies the [Render image override](https://render.com/docs/deploy-hooks) as a URL-encoded `ghcr.io/rtolstosheyev/security-news-aggregator@sha256:…`. Both environments deploy the build's digest even if another run moves a tag. Keep the test default on `latest`. For manual production deploys choose the intended version or digest explicitly. The legacy `stable` alias no longer advances. Disable any independent branch-based production deployment.
+
+**Set the Redis key on each service separately.** Two keys in the same database separate records but share credentials and quotas. Keep hook URLs and tokens out of logs. Restrict release tag creation, updates and deletion to trusted maintainers using GitHub rulesets. The workflow on the tagged commit determines what runs.
+
+If a hook fails after publication, rerun the failed deployment job. A full rerun can reuse a previously published version. Never move a released tag. For an emergency rollback select the previous known-good digest in Render, check [Redis compatibility](#redis-migration-and-rollback), then ship a fix with a higher version. Test the policy locally with `bash .github/scripts/test-release.sh`.
+
+### Initial tags
+
+- `0.1.0` marks `d559e1c`, the production commit before PR #143. This is a historical Git tag with no corresponding versioned container.
+- `0.2.0` marks `8677410`, the PR #143 merge. The [one-time registry job](https://github.com/rtolstosheyev/Security-news-aggregator/actions/runs/52731520326) assigned the existing merge image the same version and verified digest equality. Neither historical tag triggered a new deployment.
 
 ## Checks and permissions
 
 | Check | Coverage | What to inspect |
 | --- | --- | --- |
-| Verification | Frozen Bun install, Biome lint and formatting, Knip, TypeScript, Playwright Chromium and test coverage. PRs also build the Docker image. | Inspect the first failed step. Tests cover configuration, calendar windows, feed parsing, HTTP limits, queue behavior, browser controls and export. |
+| Verification | Frozen Bun install, Biome lint and formatting, Knip, TypeScript, Playwright Chromium and test coverage. PRs and master pushes also build the Docker image. | Inspect the first failed step. Tests cover configuration, calendar windows, feed parsing, HTTP limits, queue behavior, browser controls and export. |
 | CodeQL static analysis | JavaScript/TypeScript and Actions workflows | Review code scanning alerts. A successful analysis job means the scan ran. Configure repository rulesets if findings should block merges. |
 | Dependency Review | Dependency changes in PRs | Requires the GitHub dependency graph. High and critical findings fail the job. |
-| Bun audit | Lockfile dependencies on PRs, branch pushes and scheduled scans | The workflow checks high and critical severity. Run `bun audit` locally for all severities. |
+| Bun audit | Lockfile dependencies on PRs, branch pushes, release tags and scheduled scans | The workflow checks high and critical severity. Run `bun audit` locally for all severities. |
 | Dependabot | [Weekly updates](../.github/dependabot.yml) for Bun, Docker and GitHub Actions | Review changes and keep the Playwright package and container version aligned. |
 
 The scheduled workflow runs Mondays at 05:17 UTC once the workflow is on the default branch. It runs the scans and audit without publishing. PRs also skip publication and deployment. The publish job uses the built-in `GITHUB_TOKEN` with `packages: write`. The package must allow the repository to publish. Render needs separate pull access for private images.
@@ -54,7 +79,7 @@ curl -fsS http://localhost:3000/metrics
 - **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. The stored `lastPublishedAt` survives restarts. It is null until a publication timestamp is available.
 - **Logs** are JSON events. Check `feed.failed` for failing hosts, `ranking.failed` for fallback, and `refresh.completed` for duration, outcome and count. The outcomes `startup_cache`, `cached` and `no_candidates` retain the existing selection. The outcome `recent` indicates a cold start without AI ranking.
 - **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from Redis on the next launch.
-- **Image metadata** includes a commit SHA tag alongside the branch tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
+- **Image metadata** includes a commit SHA tag alongside the version or latest tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
 
 Run `bun run check` for static checks, `bun run format` to apply formatting, and `bun run coverage` to inspect coverage of modules loaded by the tests. The browser test can use `CHROMIUM_CHANNEL=chrome bun run coverage` if Chrome is already installed.
 
@@ -145,7 +170,7 @@ In another terminal run `curl -fsS http://localhost:3001/health`. The image cont
 | Chromium install reports unsupported Ubuntu | Compare the runner OS with the locked Playwright version. CI uses Ubuntu 24.04. Rebuild and smoke-test Chromium when upgrading. |
 | GHCR login fails | Inspect the publish job token and its permissions. A separate personal GHCR token is unnecessary for this workflow. |
 | Login succeeds but push reports `permission_denied: read_package` | In the GitHub package settings, grant this repository **Write** under **Manage Actions access**. Retry publication. |
-| Render hook returns HTTP 400 | Check the branch-specific secret against the target service's full hook URL and review any image or ref parameters. Avoid printing the URL. |
+| Render hook returns HTTP 400 | Check the environment-specific secret against the target service's full hook URL and review any image or ref parameters. Avoid printing the URL. |
 | Render accepts the hook but the rollout fails | Inspect Render logs for that deployment's start and finish window. Confirm the image digest, environment and first fatal exception. A single RSS parse warning can be recoverable. |
 | Retired model or unavailable ranking | Set `GROQ_MODEL` to a supported structured-output model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
 | No articles | Check the Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
