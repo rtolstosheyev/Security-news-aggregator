@@ -23,7 +23,7 @@ The [workflow](../.github/workflows/ci.yml) publishes to `ghcr.io/rtolstosheyev/
 | Event | GHCR image tags | Render hook | Redis root |
 | --- | --- | --- | --- |
 | Pull request to either branch | Build check only | None | Disposable CI database |
-| Push to `develop` | `latest` and `sha-<full commit>` | `RENDER_WEBHOOK_DEPLOY_TEST` | `news-test` |
+| Push to `develop` | `test-<run-id>-<attempt>-<full commit>` | `RENDER_WEBHOOK_DEPLOY_TEST` | `news-test` |
 | Push to `master` | Build check only | None | Disposable CI database |
 | New numeric release tag on a commit in `master` | Exact version and `sha-<full commit>` | `RENDER_WEBHOOK_DEPLOY` | `news-prd` |
 | Weekly schedule | Security scans only | None | None |
@@ -46,7 +46,7 @@ The [workflow](../.github/workflows/ci.yml) publishes to `ghcr.io/rtolstosheyev/
 
 ### Render configuration and rollback
 
-Use image-backed services pointing to the same GHCR repository. Give Render pull access and store each service's **plain** deploy hook in the corresponding Actions secret. Remove any existing `imgURL` or `ref` override from the hook. The workflow supplies the [Render image override](https://render.com/docs/deploy-hooks) as a URL-encoded `ghcr.io/rtolstosheyev/security-news-aggregator@sha256:…`. Both environments deploy the build's digest even if another run moves a tag. Keep the test default on `latest`. For manual production deploys choose the intended version or digest explicitly. The legacy `stable` alias no longer advances. Disable any independent branch-based production deployment.
+Use image-backed services pointing to the same GHCR repository. Give Render pull access and store each service's **plain** deploy hook in the corresponding Actions secret. Remove any existing `imgURL` or `ref` override from the hook. The workflow supplies the [Render image override](https://render.com/docs/deploy-hooks) as a URL-encoded `ghcr.io/rtolstosheyev/security-news-aggregator@sha256:…`. Both environments deploy the build's digest even if another run moves a tag. For manual deployments, pin each service to a known-good digest in Render. The hook override applies to a single deployment. Old `latest` and `stable` aliases no longer advance. Disable any independent branch-based production deployment.
 
 **Set the Redis key on each service separately.** Two keys in the same database separate records but share credentials and quotas. Keep hook URLs and tokens out of logs. Restrict release tag creation, updates and deletion to trusted maintainers using GitHub rulesets. The workflow on the tagged commit determines what runs.
 
@@ -83,7 +83,7 @@ curl -fsS http://localhost:3000/metrics
 - **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. The stored `lastPublishedAt` survives restarts. It is null until a publication timestamp is available.
 - **Logs** are JSON events. Check `feed.failed` for failing hosts, `ranking.failed` for fallback, and `refresh.completed` for duration, outcome and count. The outcomes `startup_cache`, `cached` and `no_candidates` retain the existing selection. The outcome `recent` indicates a cold start without AI ranking.
 - **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from the configured store on the next launch.
-- **Image metadata** includes a commit SHA tag alongside the version or latest tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
+- **Image metadata** identifies each test build by run ID, attempt and full commit. The publish job verifies the single test tag resolves to the build digest before calling Render. A rerun that rebuilds the image gets a new tag. Production releases carry both a version and a commit SHA tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
 
 Run `bun run check` for static checks, `bun run format` to apply formatting, and `bun run coverage` to inspect coverage of modules loaded by the tests. The browser test can use `CHROMIUM_CHANNEL=chrome bun run coverage` if Chrome is already installed.
 

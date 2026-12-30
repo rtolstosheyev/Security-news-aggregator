@@ -112,7 +112,7 @@ When a model is enabled, ranking and new summaries share its quota. Filtering, r
 
 ## Releases
 
-A push to `develop` publishes `latest` and updates the test service. Merging into `master` runs verification only. Push a new numeric Git tag on a commit in `master` to publish the matching container version and deploy its digest to production.
+A push to `develop` publishes a unique `test-<run-id>-<attempt>-<commit>` image. CI checks the registry digest against the build result and deploys test by digest. Merging into `master` runs verification only. Push a new numeric Git tag on a commit in `master` to publish the matching container version and deploy its digest to production.
 
 ```sh
 docker pull ghcr.io/rtolstosheyev/security-news-aggregator:0.2.1
