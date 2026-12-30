@@ -6,6 +6,7 @@
 
 **Turn cybersecurity RSS feeds into a weekly briefing your team can verify and share.**
 
+[![Release 0.2.2](https://img.shields.io/badge/release-0.2.2-185ABD)](https://github.com/rtolstosheyev/Security-news-aggregator/tree/0.2.2)
 [![CI on develop](https://github.com/rtolstosheyev/Security-news-aggregator/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/rtolstosheyev/Security-news-aggregator/actions/workflows/ci.yml?query=branch%3Adevelop)
 [![Bun 1.5.0](https://img.shields.io/badge/Bun-1.5.0-14151a?logo=bun)](https://bun.sh/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -112,10 +113,12 @@ When a model is enabled, ranking and new summaries share its quota. Filtering, r
 
 ## Releases
 
+**[0.2.2](https://github.com/rtolstosheyev/Security-news-aggregator/tree/0.2.2)** adds local processing, configurable AI providers, SQLite and native Redis connections. When upgrading, move the model setting from YAML to `AI_MODEL` and review the [new environment settings](docs/configuration.md#environment) before restarting.
+
 A push to `develop` publishes a unique `test-<run-id>-<attempt>-<commit>` image. CI checks the registry digest against the build result and deploys test by digest. Merging into `master` runs verification only. Push a new numeric Git tag on a commit in `master` to publish the matching container version and deploy its digest to production.
 
 ```sh
-docker pull ghcr.io/rtolstosheyev/security-news-aggregator:0.2.1
+docker pull ghcr.io/rtolstosheyev/security-news-aggregator:0.2.2
 ```
 
 [Version history](https://github.com/rtolstosheyev/Security-news-aggregator/tags) · [Release and rollback guide](docs/operations.md#release-checklist) · [Delivery diagram](docs/diagrams/delivery.svg)
