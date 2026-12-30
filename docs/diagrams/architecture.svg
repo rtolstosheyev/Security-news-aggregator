@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 790" width="1080" height="790" role="img">
+  <title>One Bun process, one published feed</title>
+  <desc>The server can serve cached articles while the worker builds the next selection. Only completed writes replace the feed.</desc>
+  <rect width="1080" height="790" fill="#ffffff" />
+  <defs>
+    <marker id="tip" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#526881" />
+    </marker>
+  </defs>
+  <text font-size="28" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="40" y="48" fill="#102E48">One Bun process, one published feed</text>
+  <text font-size="17" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="40" y="79" fill="#415B72">The server can serve cached articles while the worker builds the next selection. Only completed writes replace the feed.</text>
+  <rect x="40" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="148" fill="#204E99">Startup and timer</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="181" fill="#253D53">Validate YAML and environment</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="207" fill="#253D53">Check the refresh deadline</text>
+  <rect x="395" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="148" fill="#204E99">RSS collection</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="181" fill="#253D53">Check destinations and sizes</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="207" fill="#253D53">Filter dates and deduplicate</text>
+  <rect x="750" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#204E99">Rank or reuse results</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">Send titles and preferences</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="207" fill="#253D53">Use cache on ranking failure</text>
+  <rect x="750" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="323" fill="#086557">Publish a selection</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Check the feed revision</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Publish IDs and metadata</text>
+  <rect x="395" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="323" fill="#086557">Upstash Redis</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">Root hash and article records</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="382" fill="#253D53">Store summaries by article ID</text>
+  <rect x="40" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="323" fill="#086557">HTTP routes</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="356" fill="#253D53">Read the feed and limit writes</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="382" fill="#253D53">Share concurrent Top 5 calls</text>
+  <rect x="40" y="465" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="498" fill="#204E99">Browser</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="531" fill="#253D53">Responsive feed · theme toggle</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="557" fill="#253D53">Export selected rows locally</text>
+  <rect x="395" y="465" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="498" fill="#89500B">Summary queue</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="531" fill="#253D53">Skip stored results</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="557" fill="#253D53">Process one article at a time</text>
+  <rect x="750" y="465" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="498" fill="#89500B">Offline Chromium</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="531" fill="#253D53">Read bounded HTML, no scripts</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="557" fill="#253D53">Send extracted text to Groq</text>
+  <rect x="40" y="640" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="673" fill="#204E99">Process diagnostics</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="706" fill="#253D53">Liveness, readiness, metrics</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="732" fill="#253D53">OpenAPI and JSON logs</text>
+  <rect x="395" y="640" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="673" fill="#89500B">Save and report</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="706" fill="#253D53">Save a versioned summary</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="732" fill="#253D53">Expose status to the browser</text>
+  <rect x="750" y="640" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="673" fill="#89500B">Validate output</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="706" fill="#253D53">Check sentence references</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="732" fill="#253D53">Allow a labeled excerpt</text>
+  <path stroke-width="2" marker-end="url(#tip)" d="M330 173.0 L395 173.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M685 173.0 L750 173.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M895.0 231 L895.0 290" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M750 348.0 L685 348.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M395 348.0 L330 348.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M185.0 406 L185.0 465" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M540.0 406 L540.0 465" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M685 523.0 L750 523.0" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M895.0 581 L895.0 640" stroke="#526881" />
+  <path stroke-width="2" marker-end="url(#tip)" d="M750 698.0 L685 698.0" stroke="#526881" />
+</svg>

@@ -1,80 +1,42 @@
+import { digest, type Publication } from "../dao/persistence";
+import { CONFIG, TOPICS_EXCLUDED, TOPICS_JOINED } from "../configs/configProvider";
+import { dateWindow } from "../configs/schema";
+import type { News } from "../dao/db";
 import { fetchRangeDateRSS } from "../services/feedService";
-import { createNewsSchema, newsFactory, type News } from "../dao/db";
-import { getLatestDateAndOldestDate, getStartEndDate, TOPICS_EXCLUDED, TOPICS_JOINED } from "../configs/configProvider";
-import { Cron } from "croner";
-import { sendNews } from "../services/mailService";
-import { NewsService } from "../services/newsService";
-import { CONFIG } from "../configs/configProvider";
-import { container } from "../configs/ioc";
+import { rank, repository } from "../services/newsService";
+import { selectFeed } from "./selection";
 
-const newsService = container.resolve<NewsService>(NewsService);
-
-export async function processor() {
-    const { start, end } = await getStartEndDate();
-    const newsService = container.resolve<NewsService>(NewsService);
-    // Fetch news from RSS feeds to one array
-    const news: News[] = [];
+export function feedPlan() {
+    const window = dateWindow(CONFIG.data_period);
+    const { topics, exclude_topics, feeds, ai_model, max_articles } = CONFIG;
+    const fingerprint = digest([window, topics, exclude_topics, feeds, ai_model, max_articles, "feed-v2"]);
+    return { window, fingerprint };
+}
+export async function processor(
+    cached: News[],
+    meta: Publication | null,
+    { window, fingerprint }: ReturnType<typeof feedPlan>,
+) {
+    const fresh: News[] = [];
     for (const url of CONFIG.feeds) {
-        const rss = await fetchRangeDateRSS(url, start, end);
-        for (const item of rss.items) {
-            const res = createNewsSchema.safeParse(item);
-            if (!res.success) {
-                console.error(res.error.flatten().fieldErrors);
-                continue;
-            };
-
-            const newsItem = newsFactory(res.data);
-            news.push(newsItem);
-        }
+        const items = await fetchRangeDateRSS(url, window.start, window.end);
+        for (const item of items) fresh.push(item);
     }
 
-    const oldNews = await newsService.getNews();
-    const { oldestDate, latestDate } = await getLatestDateAndOldestDate();
-
-    const datedNews = await dated_merge(oldNews, news, oldestDate, latestDate);
-
-    await newsService.setNews(datedNews);
-
-    if (datedNews.length > 0) {
-        await newsService.setNews(await newsService.getRelevantNews(
-            TOPICS_EXCLUDED,
-            TOPICS_JOINED,
-            CONFIG.max_articles,
-            CONFIG.ai_model
-        ));
-    }
-
+    const { selection, outcome } = await selectFeed(
+        fresh,
+        cached,
+        window,
+        CONFIG.max_articles,
+        (candidates) =>
+            rank(candidates, TOPICS_JOINED, TOPICS_EXCLUDED, CONFIG.max_articles, CONFIG.ai_model),
+    );
+    if (selection.length) await repository.replace(selection, meta, fingerprint);
+    return outcome;
 }
 
-export async function reduceNews(count: number): Promise<News[]> {
-    return await newsService.getReducedNews(TOPICS_JOINED, TOPICS_EXCLUDED, count, CONFIG.ai_model);
-}
-
-export async function getNews(): Promise<News[]> {
-    const news = await newsService.getNews();
-    return news;
-}
-
-
-async function dated_merge(oldNews: News[], newNews: News[], oldestDate: Date, latestDate: Date): Promise<News[]> {
-    const newsMap = new Map<string, News>();
-
-    for (const news of newNews) {
-        newsMap.set(news.id, news);
-    }
-    for (const news of oldNews) {
-        if (news.published <= latestDate && news.published >= oldestDate) {
-            newsMap.set(news.id, news);
-        }
-    }
-
-    return Array.from(newsMap.values()).sort();
-}
-
-const emailConfig = CONFIG.email_notifications;
-
-if (emailConfig.enabled) {
-    const cron = new Cron(emailConfig.cron, sendNews);
-    console.log(`Email notifications enabled. ${cron.getPattern()}`);
-    cron.trigger();
+export async function topIds(news: News[]) {
+    const selected = await rank(news, TOPICS_JOINED, TOPICS_EXCLUDED, 5, CONFIG.ai_model, true);
+    if (selected.length !== Math.min(news.length, 5)) throw new Error("Incomplete ranking");
+    return selected.map((item) => item.id);
 }

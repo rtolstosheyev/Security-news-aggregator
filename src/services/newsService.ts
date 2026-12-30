@@ -1,50 +1,64 @@
-import { container } from '../configs/ioc';
-import { type BaseRepository, type News } from '../dao/db';
-import { complete } from './aiService';
-import { initTemplate, reducedTemplate } from '../templates/aiTemplates';
-import { enrichNewsWithSummaries } from "../services/scrapingService";
+import { z } from "zod";
+import { digest, type Publication } from "../dao/persistence";
+import { articleId } from "../articleId";
+import { SummaryError } from "./summaryError";
+import { Redis } from "@upstash/redis";
+import { ENV } from "../configs/configProvider";
+import { KVRepository, type News } from "../dao/db";
+import { complete } from "./aiService";
+import { initTemplate, reducedTemplate } from "../templates/aiTemplates";
+import { summarizeArticle } from "./scrapingService";
 
-export class NewsService {
-    private repository = container.resolve<BaseRepository<News, string>>('repo');
+export const repository = new KVRepository(
+    new Redis({
+        url: ENV.UPSTASH_REDIS_REST_URL,
+        token: ENV.UPSTASH_REDIS_REST_TOKEN,
+        signal: () => AbortSignal.timeout(10000),
+        retry: { retries: 1 },
+    }),
+    ENV.UPSTASH_REDIS_REST_KEY,
+);
 
-
-    async getNews(): Promise<News[]> {
-        return await this.repository.find();
-    }
-
-    async getNewsById(id: string): Promise<News | null> {
-        return await this.repository.findById(id);
-    }
-
-    async getReducedNews(topicsJoined: string, excludeTopicsJoined: string, newsItemLimit: number, aiModel: string): Promise<News[]> {
-        const news = await this.getNews();
-        return await complete(news, topicsJoined, excludeTopicsJoined, newsItemLimit, aiModel, reducedTemplate);
-    }
-
-    async getRelevantNews(excluded_topics: string, topics: string, number: number, aiModel: string): Promise<News[]> {
-        return await complete(await this.getNews(), topics, excluded_topics, number, aiModel, initTemplate);
-    }
-
-    async saveNews(news: News[]): Promise<void> {
-        await this.repository.saveNews(news);
-    }
-
-    async setNews(news: News[]): Promise<void> {
-        await this.deleteAllNews();
-        await this.saveNews(news);
-    }
-        
-
-    async deleteAllNews(): Promise<void> {
-        await this.repository.deleteNewsIndex();
-    }
-
-    async enrichNewsWithSummaries(newsItems: News[]): Promise<News[]> {
-        const enrichedNews = await enrichNewsWithSummaries(newsItems);
-        await this.repository.saveNews(enrichedNews);
-        return enrichedNews;
-    }
-
+export async function rank(
+    news: News[],
+    topics: string,
+    excluded: string,
+    limit: number,
+    model: string,
+    top = false,
+) {
+    if (!news.length) return [];
+    const size = Math.min(limit, news.length);
+    const template = top ? reducedTemplate : initTemplate;
+    const key = digest([template("", topics, excluded, size), model, news.map((n) => [n.id, n.title])]);
+    const byId = new Map(news.map((item) => [item.id, item]));
+    const schema = z
+        .array(z.object({ id: articleId, keywords: z.array(z.string()) }))
+        .min(top ? size : 1)
+        .max(size)
+        .refine(
+            (rows) =>
+                new Set(rows.map((n) => n.id)).size === rows.length && rows.every((n) => byId.has(n.id)),
+        );
+    const rows = await repository.workers.ranking(key, schema, async () => {
+        const result = await complete(news, topics, excluded, size, model, template);
+        return result.map(({ id, keywords }) => ({ id, keywords }));
+    });
+    return rows.flatMap(({ id, keywords }) => {
+        const item = byId.get(id);
+        return item ? [{ ...item, keywords }] : [];
+    });
 }
 
-container.register(NewsService.name, new NewsService());
+export async function summarize(article: News, meta?: Publication) {
+    const summary = await summarizeArticle(article);
+    if (summary) {
+        try {
+            if (!meta) throw new SummaryError("storage");
+            await repository.saveSummary(article, summary, meta);
+        } catch {
+            throw new SummaryError("storage");
+        }
+    }
+    return summary;
+}

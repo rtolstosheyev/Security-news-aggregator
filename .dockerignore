@@ -1,0 +1,7 @@
+*
+!package.json
+!bun.lock
+!config.yaml
+!tsconfig.json
+!src/
+!src/**

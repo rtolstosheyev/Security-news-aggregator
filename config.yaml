@@ -48,7 +48,7 @@ topics:
   - Data Breaches
 
 
-excluded_topics:
+exclude_topics:
   - Security Product Marketing
   - Conferences & Events
   - Success Stories
@@ -73,6 +73,6 @@ email_notifications:
   cron: "21 17 * * 3"
 
 max_articles: 20
-ai_model: "deepseek-r1-distill-llama-70b"
+ai_model: "qwen/qwen3.8-27b"
 refresh_rate_minutes: 1440 # 24 hours
 request_rate_mseconds: 3000

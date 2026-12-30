@@ -1,61 +1,120 @@
+import { quota } from "./quota";
+import { publicText, RemoteResponseError } from "./publicWeb";
+import { recoverSummary, SummaryError } from "./summaryError";
+import { log, recordUsage } from "../telemetry";
 
 import { chromium } from "playwright";
-import LLMScraper from "llm-scraper";
+import { generateText } from "ai";
 import { groq } from "@ai-sdk/groq";
 import { CONFIG } from "./../configs/configProvider.ts";
-import { type News } from "../dao/db";
-import { z } from "zod";
+import type { News } from "../dao/db";
+import { supportedSummary, summaryRequest } from "./summaryFormat";
 
-const summarySchema = z.object({
-    top: z
-        .array(
-            z.object({
-                blurb: z.string().describe("Blurb of the story"),
-            })
-        )
-        .length(1)
-        .describe("Summary of the article"),
-});
-
-export async function enrichNewsWithSummaries(newsItems: News[]): Promise<News[]> {
-    const browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({
-        userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safari/537.36',
-        viewport: { width: 1280, height: 720 },
-        locale: 'en-US',
+async function articleText(url: string) {
+    const html = await publicText(url);
+    const browser = await chromium.launch({
+        headless: true,
+        ...(process.env.CHROMIUM_CHANNEL ? { channel: process.env.CHROMIUM_CHANNEL } : {}),
     });
+    try {
+        const page = await browser.newPage({
+            javaScriptEnabled: false,
+            serviceWorkers: "block",
+            offline: true,
+        });
+        await page.route("**/*", (route) => route.abort());
+        await page.setContent(html, { waitUntil: "domcontentloaded", timeout: 10000 });
+        return await page.evaluate(() => {
+            const container =
+                document.querySelector<HTMLElement>(
+                    "[itemprop=articleBody],.articlebody,.post-body,.entry-content",
+                ) ??
+                document.querySelector<HTMLElement>("article") ??
+                document.querySelector<HTMLElement>("main") ??
+                document.body;
+            for (const node of container.querySelectorAll(
+                "nav,footer,aside,script,style,noscript,form,[hidden]",
+            ))
+                node.remove();
+            // biome-ignore lint/performance/useDomNodeTextContent: exclude hidden text and script contents.
+            return container.innerText.trim().slice(0, 12000);
+        });
+    } finally {
+        await browser.close();
+    }
+}
 
-    const llm = groq(CONFIG.ai_model);
-    const scraper = new LLMScraper(llm);
-
-    const enrichedNews: News[] = [];
-
-    for (const item of newsItems) {
-        if (item.summary) {
-            enrichedNews.push(item);
-            continue;
-        }
+async function source(item: News) {
+    for (let attempt = 0; attempt < 2; attempt++) {
         try {
-            const page = await context.newPage();
-            await page.goto(item.url, { waitUntil: "domcontentloaded" });
-            await page.waitForTimeout(CONFIG.request_rate_mseconds);
-            const { data } = await scraper.run(page, summarySchema, {
-                format: "text",
-                prompt: "Give me a 3-sentence summary (blurb) of the following article.",
-            });
-
-            enrichedNews.push({
-                ...item,
-                summary: data.top[0].blurb,
-            });
-
-            await page.close();
-        } catch (err) {
-            console.error(`Failed to process ${item.url}:`, err);
-            enrichedNews.push(item);
+            const article = await articleText(item.url);
+            if (article.trim().length >= 60) return article;
+            break;
+        } catch (error) {
+            const status = error instanceof RemoteResponseError ? error.status : 0;
+            log("summary.download_failed", { id: item.id, status });
+            if (
+                attempt ||
+                !(
+                    status >= 500 ||
+                    status === 408 ||
+                    (error instanceof Error && error.name === "TimeoutError")
+                )
+            )
+                break;
+            await Bun.sleep(1000);
         }
     }
+    if (item.feedDescription) {
+        log("summary.rss", { id: item.id });
+        return item.feedDescription;
+    }
+    throw new SummaryError("source");
+}
 
-    await browser.close();
-    return enrichedNews;
+export async function summarizeArticle(item: News) {
+    if (item.summary) return item.summary;
+    await Bun.sleep(CONFIG.request_rate_mseconds);
+    const article = await source(item);
+    const { options, resolve, excerpt } = summaryRequest(article);
+    if (!options.prompt) throw new SummaryError("source");
+    const start = Date.now();
+    const generate = async (model: string) => {
+        try {
+            const result = await quota.run(
+                () =>
+                    generateText({
+                        model: groq(model),
+                        ...options,
+                        maxRetries: 0,
+                        abortSignal: AbortSignal.timeout(45000),
+                    }),
+                true,
+            );
+            recordUsage("summary", start, result.usage);
+            return supportedSummary(resolve(result.output), article);
+        } catch (error) {
+            const failure = error as { statusCode?: number; name?: string };
+            if (quota.remaining() || failure?.statusCode === 429) throw new SummaryError("quota");
+            if (failure?.name === "AI_NoObjectGeneratedError" || failure?.name === "ZodError")
+                return undefined;
+            throw error;
+        }
+    };
+    try {
+        return await recoverSummary(
+            CONFIG.ai_model,
+            process.env.GROQ_SUMMARY_FALLBACK_MODEL?.trim(),
+            generate,
+        );
+    } catch (error) {
+        if (error instanceof SummaryError && error.reason === "validation") {
+            const sentence = excerpt(item.title);
+            if (sentence) {
+                log("summary.excerpt", { id: item.id });
+                return sentence;
+            }
+        }
+        throw error;
+    }
 }

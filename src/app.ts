@@ -1,99 +1,114 @@
-import { NewsComponent } from "./resources/components/News.tsx";
-import { getNews, reduceNews, processor } from "./workers/newsFetcher.ts";
-import { fetchNSummary, fetchSummary } from "./workers/summaryMaker.ts";
-import { REFRESH_RATE_MINUTES } from "./configs/configProvider.ts";
-import type { News } from "./dao/db.ts";
+import { Cron } from "croner";
+import { CONFIG, ENV, REFRESH_RATE_MINUTES } from "./configs/configProvider";
+import { createHandler } from "./http";
+import { sendNews } from "./services/mailService";
+import { repository, summarize } from "./services/newsService";
+import { counters, log } from "./telemetry";
+import { fresh } from "./dao/persistence";
+import { quota } from "./services/quota";
+import { feedPlan, processor, topIds } from "./workers/newsFetcher";
+import { SummaryQueue } from "./workers/summaryMaker";
 
-const entry = await Bun.file('src/resources/index.html').text();
-const [part1, part2] = entry.split("<!--entry-->");
+const state = { refreshing: false, lastPublishedAt: null as string | null, outcome: "starting" };
+const summaries = new SummaryQueue(summarize, repository.workers);
+const interval = REFRESH_RATE_MINUTES * 60000;
+const retryDelay = Math.min(interval, 15 * 60000);
+let stopping = false;
+let nextRefresh = 0;
+let fingerprint = "";
+quota.persist = (deadline) => repository.workers.defer(deadline);
 
-await processor();
-setInterval(processor, 1000 * 60 * REFRESH_RATE_MINUTES);
-setInterval(fetchSummary, 1000 * 60 * REFRESH_RATE_MINUTES);
-
-const server = Bun.serve({
-    idleTimeout: 255,
-    async fetch(req) {
-        const url = new URL(req.url);
-        const path = decodeURIComponent(url.pathname);
-
-        // Health check
-        if (path === "/health") {
-            return Response.json({
-                status: "ok",
-                timestamp: new Date().toISOString(),
-            });
+async function refresh(initial = false) {
+    if (stopping || state.refreshing) return;
+    state.refreshing = true;
+    const start = Date.now();
+    const plan = feedPlan();
+    fingerprint = plan.fingerprint;
+    nextRefresh = start + retryDelay;
+    try {
+        await summaries.idle();
+        let { meta, news } = await repository.snapshot();
+        if (initial) quota.deferUntil(await repository.workers.cooldown());
+        if (!meta && news.length) {
+            // Preserve all valid legacy articles before selection can drop any of them.
+            meta = await repository.replace(news, null, "legacy", 0);
+            log("cache.migrated", { articles: news.length });
         }
-
-        // Main page with news
-        if (path === "/") {
-            const count = parseInt(url.searchParams.get("count") || "0");
-            const isSummary = url.searchParams.get("summary") === "true";
-
-            const readableStream = new ReadableStream({
-                async start(controller) {
-                    try {
-                        controller.enqueue(part1);
-                        controller.enqueue(`<tbody id="news-body">`);
-                        controller.enqueue(`<tr id="loader"><td>Loading...</td></tr>`);
-
-                        let news: News[] = [];
-                        news = count >= 5 ? await reduceNews(count) : await getNews();
-                        if (isSummary && news.length >= 5) {
-                            news = await fetchNSummary(news);
-                        }
-
-                        const html = NewsComponent({ news }, isSummary);
-
-                        controller.enqueue(html.join(''));
-                        controller.enqueue(`<script>document.getElementById("loader").remove();</script>`);
-                        controller.enqueue(`<script>document.getElementById("newsCount").value = ${html.length};</script>`);
-                        controller.enqueue(`</tbody>`);
-                        controller.enqueue(part2);
-                        controller.close();
-                    } catch (error) {
-                        console.error("Stream error:", error);
-                        controller.enqueue(`<tr><td colspan="100%">Error loading news.</td></tr>`);
-                        controller.enqueue(part2);
-                        controller.close();
-                    }
-                }
-            });
-
-            return new Response(readableStream, {
-                headers: {
-                    "Content-Type": "text/html",
-                    "Cache-Control": "no-cache",
-                },
-            });
+        state.lastPublishedAt = meta?.publishedAt ? new Date(meta.publishedAt).toISOString() : null;
+        if (
+            initial &&
+            ENV.USE_CACHED_FEED === "1" &&
+            news.length === meta?.ids.length &&
+            fresh(meta, fingerprint, interval)
+        ) {
+            state.outcome = "startup_cache";
+        } else {
+            state.outcome = await processor(news, meta, plan);
+            if (state.outcome === "ranked" || state.outcome === "recent") {
+                ({ meta, news } = await repository.snapshot());
+                state.lastPublishedAt = meta ? new Date(meta.publishedAt).toISOString() : null;
+            }
         }
-
-        // Static files from /src/resources/*
-        try {
-            const safePath = path.replace(/\.\./g, "");
-            const filePath = `src/resources${safePath}`;
-            const file = Bun.file(filePath);
-
-            if (!(await file.exists())) throw new Error("Not Found");
-
-            return new Response(file, {
-                headers: {
-                    "Content-Type": getContentType(filePath),
-                    "Cache-Control": "max-age=3600"
-                }
-            });
-        } catch (e) {
-            console.warn(`404: ${path}`);
-            return new Response("Not Found", { status: 404 });
+        if (
+            meta &&
+            (state.outcome === "startup_cache" || state.outcome === "ranked" || state.outcome === "recent")
+        ) {
+            nextRefresh = meta.publishedAt + interval;
         }
-    },
-});
-
-function getContentType(path: string): string {
-    if (path.endsWith(".js")) return "application/javascript";
-    if (path.endsWith(".css")) return "text/css";
-    if (path.endsWith(".html")) return "text/html";
-    return "application/octet-stream";
+        if (!stopping && meta) {
+            const retries = await repository.workers.retries(news.filter((n) => !n.summary).map((n) => n.id));
+            if (!stopping) summaries.load(news, meta, retries);
+        }
+        counters.refreshes++;
+        log("refresh.completed", {
+            outcome: state.outcome,
+            articles: news.length,
+            durationMs: Date.now() - start,
+        });
+    } catch {
+        nextRefresh = Date.now() + retryDelay;
+        counters.refreshFailures++;
+        state.outcome = "failed";
+        log("refresh.failed", { durationMs: Date.now() - start });
+    } finally {
+        state.refreshing = false;
+    }
 }
 
-console.log(`🚀 Bun server running on ${server.url.href}`);
+const server = Bun.serve({
+    port: ENV.PORT,
+    maxRequestBodySize: 16384,
+    fetch: await createHandler({ read: (bypass) => repository.find(bypass), rank: topIds, summaries, state }),
+});
+log("server.started", { port: ENV.PORT });
+let active = refresh(true);
+const timer = setInterval(() => {
+    if (state.refreshing || stopping) return;
+    if (Date.now() >= nextRefresh || fingerprint !== feedPlan().fingerprint) active = refresh();
+    else summaries.retryDue();
+}, 60000);
+const mail = CONFIG.email_notifications;
+const cron = mail.enabled
+    ? new Cron(mail.cron, async () => {
+          try {
+              await sendNews();
+          } catch {
+              log("mail.failed");
+          }
+      })
+    : undefined;
+
+async function shutdown() {
+    if (stopping) return;
+    stopping = true;
+    clearInterval(timer);
+    cron?.stop();
+    summaries.stop();
+    log("server.stopping");
+    const deadline = setTimeout(() => process.exit(1), 25000);
+    await Promise.all([server.stop(), active, summaries.idle()]);
+    clearTimeout(deadline);
+    process.exit(0);
+}
+process.once("SIGTERM", shutdown);
+process.once("SIGINT", shutdown);

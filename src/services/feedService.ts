@@ -1,51 +1,39 @@
-import dayjs from 'dayjs';
-import { parseFeed } from '@rowanmanning/feed-parser';
+import { parseFeed } from "@rowanmanning/feed-parser";
+import { createNewsSchema, newsFactory } from "../dao/db";
+import { counters, log } from "../telemetry";
+import { publicText } from "./publicWeb";
 
-export async function fetchRSS(url: string) {
-    try {
-        const response = await fetch(url);
-        const xmlData = await response.text();
-        return parseFeed(xmlData);
-    } catch (error) {
-        console.error(error);
-        return { items: [] };
-    }
+export function parseArticles(xml: string, start: Date, end: Date) {
+    return parseFeed(xml).items.flatMap((item) => {
+        if (!item.published || item.published < start || item.published >= end) return [];
+        const parsed = createNewsSchema.safeParse(item);
+        if (!parsed.success) return [];
+        const description = item.description
+            ?.slice(0, 8000)
+            .replace(/<[^>]*>/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+        return [
+            newsFactory({
+                ...parsed.data,
+                ...(description && description.length >= 60 && description !== parsed.data.title
+                    ? { feedDescription: description.slice(0, 3000) }
+                    : {}),
+            }),
+        ];
+    });
 }
 
-export async function fetchTodaysRSS(url: string) {
+export async function fetchRangeDateRSS(url: string, start: Date, end: Date) {
+    const before = Date.now();
+    const host = new URL(url).hostname;
     try {
-        const response = await fetch(url);
-        const xmlData = await response.text();
-        const feed = parseFeed(xmlData);
-        
-        const today = new Date()
-        
-        const todaysItems = feed.items.filter(item => {
-            if (!item.published) return false;
-            const itemDate = dayjs(item.published).toDate()
-            return itemDate === today;
-        });
-        return { items: todaysItems };
-    } catch (error) {
-        console.error(error);
-        return { items: [] };
-    }
-}
-
-export async function fetchRangeDateRSS(url: string, startDate: Date, endDate: Date) {
-    try {
-        const response = await fetch(url);
-        const xmlData = await response.text();
-        const feed = parseFeed(xmlData);
-        
-        const rangeItems = feed.items.filter(item => {
-            if (!item.published) return false;
-            const itemDate = dayjs(item.published).toDate()
-            return itemDate >= startDate && itemDate <= endDate;
-        });
-        return { items: rangeItems };
-    } catch (error) {
-        console.error(error);
-        return { items: [] };
+        const items = parseArticles(await publicText(url), start, end);
+        log("feed.loaded", { host, count: items.length, durationMs: Date.now() - before });
+        return items;
+    } catch {
+        counters.feedFailures++;
+        log("feed.failed", { host, durationMs: Date.now() - before });
+        return [];
     }
 }

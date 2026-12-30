@@ -1,63 +1,120 @@
-# Security News Feed
+<div align="center">
 
-## Overview
-**Security News Feed** is a **news aggregator** designed to fetch cybersecurity news from various sources, filter topics based on relevance, and deliver curated content. It processes RSS feeds, applies AI-based filtering, and uses Redis for storage.
+<img src="src/resources/favicon.svg" width="72" alt="">
 
----
+# Security News Aggregator
 
-## 🛠️ Setup
+**Turn cybersecurity RSS feeds into a weekly briefing your team can verify and share.**
 
-Install dependencies:
-```bash
-bun install
+[![CI on develop](https://github.com/rtolstosheyev/Security-news-aggregator/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/rtolstosheyev/Security-news-aggregator/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![Bun 1.5.0](https://img.shields.io/badge/Bun-1.5.0-14151a?logo=bun)](https://bun.sh/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+
+[Try the demo](https://test-security-news-aggregator.onrender.com/) · [Quick start](#quick-start) · [User guide](docs/usage.md) · [API](docs/architecture.md#http-interface) · [Contributing](#contributing)
+
+</div>
+
+![Two security stories with linked headlines, topic tags and summaries organized by issue, impact and action](docs/screenshots/article-summaries.png)
+
+*Example briefing with synthetic articles. The [Render demo](https://test-security-news-aggregator.onrender.com/) is for testing only. It can take a moment to wake up after [15 minutes of inactivity](https://render.com/docs/free).*
+
+## What it does
+
+- **Curate your feed.** Choose RSS sources, topics, exclusions and a date range in [config.yaml](config.yaml). The app deduplicates stories by URL and ranks headlines against your interests.
+- **Triage stories.** Browse the newest articles or use **AI Top 5** to rank the full selection, even when the visible list is filtered.
+- **Check the evidence.** Background summaries highlight the issue, impact and recommended action when the source supports them. Open the original article to verify a claim before acting.
+- **Share a briefing.** Export the visible rows to Excel in the order shown, including keywords, available summaries and source links.
+- **Resume after a restart.** Redis keeps the current feed, saved summaries and retry state. You can still browse and export cached results during a Groq cooldown.
+
+<details>
+<summary>Preview the full feed and mobile dark mode</summary>
+
+![Desktop feed with summaries hidden](docs/screenshots/latest-feed.png)
+
+<img src="docs/screenshots/mobile-dark.png" width="320" alt="Two articles with summaries in mobile dark mode">
+
+</details>
+
+## Quick start
+
+You'll need [Bun 1.5.0](https://bun.sh/), a [Groq API key](https://console.groq.com/keys) and a writable [Upstash Redis](https://console.upstash.com/) database with REST credentials.
+
+### 1. Install the app
+
+```sh
+git clone --branch develop https://github.com/rtolstosheyev/Security-news-aggregator.git
+cd Security-news-aggregator
+bun install --frozen-lockfile
+cp -n .env.example .env
 ```
 
-Run the aggregator:
-```bash
-bun start
+### 2. Configure credentials
+
+Fill in the three blank values in `.env`. Keep the local Redis key separate because startup can publish a feed immediately.
+
+```dotenv
+GROQ_API_KEY=
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
+UPSTASH_REDIS_REST_KEY=news-local
 ```
 
----
+The test service uses `news-test`. Production defaults to `news-prd`. See [Redis migration and rollback](docs/operations.md#redis-migration-and-rollback) before upgrading an existing deployment.
 
-## ⚙️ Configuration
+### 3. Start the server
 
-The aggregator is configured using a `config.yml` file and environment variables.
-
-### config.yml Options
-
-| Parameter                  | Type                   | Required? | Default Value                          | Description |
-|---------------------------|------------------------|-----------|----------------------------------------|-------------|
-| **`feeds`**               | `array<string>`        | ✅ Yes    | *None*                                 | List of RSS feed sources. |
-| **`topics`**              | `array<string>`        | ✅ Yes    | *None*                                 | List of prioritized cybersecurity topics. |
-| **`data_period`**         | `string \| object`     | ✅ Yes    | *None*                                 | Defines article date range: `"today"`, `"this_week"`, `"previous_week"`, or a `range` object with `startDate` and `endDate`. Internally validated via `yamlSchema`. |
-| **`data_period.range.startDate`** | `string (YYYY-MM-DD)` | ❌ No | *None*         | Start date for custom range. |
-| **`data_period.range.endDate`**   | `string (YYYY-MM-DD)` | ❌ No | *None*         | End date for custom range. |
-| **`exclude_topics`**      | `array<string>`        | ❌ No     | `[]`                                   | Topics to exclude from results. |
-| **`max_articles`**        | `integer`              | ❌ No     | `20`                                   | Max number of articles per run. |
-| **`ai_model`**            | `string`               | ❌ No     | `"deepseek-r1-distill-llama-70b"`     | AI model used for filtering. |
-| **`refresh_rate_minutes`**| `integer`              | ❌ No     | `60`                                   | Interval between fetches (minutes). |
-| **`email_notifications`** | `object`               | ❌ No     | `enabled: false`                       | Email notification settings. |
-
-## 🌍 Environment Variables
-
-The following environment variables are required:
-
-```bash
-GROQ_API_KEY=<your_groq_api_key>
-UPSTASH_REDIS_REST_URL=<your_upstash_redis_url>
-UPSTASH_REDIS_REST_TOKEN=<your_upstash_redis_token>
-UPSTASH_REDIS_REST_KEY=<your_upstash_redis_key> # default: 'news'
+```sh
+bun run styles
+bunx playwright install --only-shell chromium
+bun run src/app.ts
 ```
 
-If email notifications are enabled:
-```bash
-MAIL_HOST="<your_mail_provider>"
-MAIL_USERNAME="<your_mail>"
-MAIL_PASSWORD="<password>>"
+Open [localhost:3000](http://localhost:3000/). The server starts while the first feed is being collected. [Readiness](http://localhost:3000/health/ready) returns HTTP 200 once Redis can serve articles.
+
+Chromium extracts text from downloaded articles with page scripts disabled. If Chrome is already installed, skip the browser installation and start with `CHROMIUM_CHANNEL=chrome bun run src/app.ts`. On Linux, add `--with-deps` to the Playwright install command if needed.
+
+## Customize your briefing
+
+The default configuration checks five feeds daily and selects up to 20 articles from the previous week. For a smaller daily review, change these two values in [config.yaml](config.yaml) and restart the server.
+
+```yaml
+data_period: today
+max_articles: 10
 ```
 
----
+Ranking and new summaries share your Groq quota. Filtering, reading saved summaries and exporting to Excel use no AI requests. See [quota and retry behavior](docs/operations.md#groq-daily-quota).
 
-## 🤝 Contribution
+## Documentation
 
-Contributions are welcome! Feel free to open issues or submit pull requests.
+| Guide | What's inside |
+| --- | --- |
+| [User guide](docs/usage.md) | Filters, summary labels, keyboard navigation and exports |
+| [Configuration](docs/configuration.md) | Feed sources, date windows, models and email notifications |
+| [Architecture and API](docs/architecture.md) | Article processing, Redis storage, HTTP endpoints and trust boundaries |
+| [Operations](docs/operations.md) | Docker, GitHub Actions, Render deployments and troubleshooting |
+| [AI evaluations](docs/evaluations.md) | Offline regression tests and optional live model comparisons |
+| [Roadmap](docs/roadmap.md) | Proposed improvements and how to verify them |
+
+<details>
+<summary>Explore the data flow</summary>
+
+![RSS collection, ranking, background summaries and export](docs/diagrams/overview.svg)
+
+[Editable Draw.io diagram](docs/diagrams/overview.drawio)
+
+</details>
+
+## Contributing
+
+Create a branch from `develop`. After installing dependencies and Chromium, run the checks from the repository root.
+
+```sh
+bun run check
+bun run coverage
+bun audit
+docker build -t security-news:local .
+```
+
+The browser tests use fixtures. CI also runs the Redis integration tests against a temporary database. For visual changes, run `bun run screenshots` and review the generated images.
+
+Open a pull request against `develop` with a description of the change and how you tested it. The [release checklist](docs/operations.md#release-checklist) covers promotion to `master`.

@@ -1,27 +1,26 @@
-FROM mcr.microsoft.com/playwright:v1.52.0-jammy
+FROM oven/bun:1.5.0 AS styles
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY src/resources ./src/resources
+RUN bun --bun run styles
+
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
 
 
-RUN apt-get update && apt-get install -y curl unzip xz-utils git && apt-get clean
+COPY --from=oven/bun:1.5.0 /usr/local/bin/bun /usr/local/bin/bun
+USER pwuser
+WORKDIR /home/pwuser
+COPY --chown=pwuser:pwuser package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
 
-RUN useradd -ms /bin/bash bunuser
-USER bunuser
+COPY --chown=pwuser:pwuser . .
 
-ENV HOME=/home/bunuser
-ENV BUN_INSTALL=$HOME/.bun
-ENV PATH="$BUN_INSTALL/bin:$PATH"
-
-RUN curl -fsSL https://bun.sh/install | bash
-
-WORKDIR $HOME/app
-
-COPY --chown=bunuser:bunuser package.json bun.lock ./
-RUN bun install
-
-COPY --chown=bunuser:bunuser . .
+COPY --from=styles /app/src/resources/feed.min.css ./src/resources/feed.min.css
 
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-  CMD curl --fail http://localhost:3000/health || exit 1
+  CMD bun -e "if (!(await fetch('http://localhost:3000/health/live')).ok) process.exit(1)"
 
 CMD ["bun", "run", "src/app.ts"]
