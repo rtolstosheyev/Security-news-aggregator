@@ -1,9 +1,8 @@
-import { groq } from "@ai-sdk/groq";
+import { ai } from "../src/configs/configProvider";
 import { evaluate } from "./evaluate";
-const modelId = process.env.GROQ_MODEL?.trim();
-if (!modelId || !process.env.GROQ_API_KEY)
-    throw new Error("Set GROQ_MODEL and GROQ_API_KEY for the live evaluation");
-await evaluate(modelId, groq(modelId)).catch(() => {
+
+if (!ai) throw new Error("Set AI_PROVIDER and AI_MODEL for live evaluation");
+await evaluate(ai.modelId, ai.model).catch(() => {
     console.error("Evaluation failed. Review provider availability, output format and fixture expectations.");
     process.exitCode = 1;
 });

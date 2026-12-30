@@ -1,6 +1,6 @@
 import { quota } from "./quota";
 import { recordUsage } from "../telemetry";
-import { groq } from "@ai-sdk/groq";
+import type { LanguageModel } from "ai";
 import { generateText, Output } from "ai";
 import type { News } from "../dao/db";
 import { z } from "zod";
@@ -10,16 +10,17 @@ export async function complete(
     topicsJoined: string,
     excludeTopicsJoined: string,
     newsItemLimit: number,
-    aiModel: string,
+    aiModel: LanguageModel,
     templatePrompt: (arg0: string, arg1: string, arg2: string, arg3: number) => string,
+    timeoutMs = 45000,
 ): Promise<News[]> {
     if (!newsItems.length || newsItemLimit <= 0) return [];
     const start = Date.now();
     const { output, usage } = await quota.run(() =>
         generateText({
-            model: groq(aiModel),
+            model: aiModel,
             maxRetries: 1,
-            abortSignal: AbortSignal.timeout(45000),
+            abortSignal: AbortSignal.timeout(timeoutMs),
             ...rankingOptions(newsItems, topicsJoined, excludeTopicsJoined, newsItemLimit, templatePrompt),
         }),
     );

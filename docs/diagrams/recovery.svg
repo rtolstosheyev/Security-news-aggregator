@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 615" width="1080" height="615" role="img">
-  <title>When Groq is unavailable</title>
+  <title>When a model is unavailable</title>
   <desc>Read across each row. Ranking and summaries share one cooldown per process. The provider quota can span deployments.</desc>
   <rect width="1080" height="615" fill="#ffffff" />
   <defs>
@@ -8,7 +8,7 @@
       <path d="M0 0 L8 4 L0 8 Z" fill="#526881" />
     </marker>
   </defs>
-  <text font-size="28" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="40" y="48" fill="#102E48">When Groq is unavailable</text>
+  <text font-size="28" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="40" y="48" fill="#102E48">When a model is unavailable</text>
   <text font-size="17" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="40" y="79" fill="#415B72">Read across each row. Ranking and summaries share one cooldown per process. The provider quota can span deployments.</text>
   <rect x="40" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="148" fill="#204E99">Feed refresh</text>

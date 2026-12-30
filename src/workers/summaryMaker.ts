@@ -19,6 +19,7 @@ export class SummaryQueue {
     constructor(
         private generate: (article: News, meta?: Publication) => Promise<string | undefined>,
         private store?: WorkerStore,
+        private profile = "",
     ) {}
 
     load(news: News[], meta?: Publication, failures = new Map<string, Retry>()) {
@@ -28,7 +29,8 @@ export class SummaryQueue {
         this.articles = new Map(news.map((item) => [item.id, item]));
         for (const article of this.articles.values()) {
             const retry = this.failures.get(article.id);
-            if (retry && retry.version !== summaryVersion(article)) this.failures.delete(article.id);
+            if (retry && retry.version !== summaryVersion(article, this.profile))
+                this.failures.delete(article.id);
             if (article.summary) {
                 this.failures.delete(article.id);
                 this.states.set(article.id, { status: "ready", summary: article.summary });
@@ -60,7 +62,7 @@ export class SummaryQueue {
                 const retry = {
                     attempts,
                     reason,
-                    version: summaryVersion(article),
+                    version: summaryVersion(article, this.profile),
                     nextAt: Date.now() + 1000 * Math.max(delay, quota.remaining()),
                 };
                 this.failures.set(id, retry);

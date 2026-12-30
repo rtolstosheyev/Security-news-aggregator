@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Redis } from "@upstash/redis";
+import type { Storage } from "./storage";
 import { articleId } from "../articleId";
 import { failureReason } from "../api";
 import { log } from "../telemetry";
@@ -44,10 +44,10 @@ export type Retry = z.infer<typeof retry>;
 
 export class WorkerStore {
     constructor(
-        private kv: Redis,
+        private kv: Storage,
         private prefix: string,
     ) {}
-    private retryKey(id: string) {
+    retryKey(id: string) {
         return `${this.prefix}:retry:${id}`;
     }
     async retries(ids: string[]) {
@@ -61,20 +61,14 @@ export class WorkerStore {
         return result;
     }
     async failed(id: string, value: Retry) {
-        await this.kv.set(this.retryKey(id), value, { ex: 7 * 86400 });
+        await this.kv.set(this.retryKey(id), value, 7 * 86400);
     }
     async cooldown() {
-        const value = await this.kv.get<number>(`${this.prefix}:cooldown`);
+        const value = await this.kv.get(`${this.prefix}:cooldown`);
         return typeof value === "number" && Number.isFinite(value) ? value : 0;
     }
     async defer(deadline: number) {
-        await this.kv.eval(
-            `local old = tonumber(redis.call('GET',KEYS[1]) or '0')
- if tonumber(ARGV[1]) > old then redis.call('SET',KEYS[1],ARGV[1],'PXAT',ARGV[1]) end
- return 1`,
-            [`${this.prefix}:cooldown`],
-            [deadline],
-        );
+        await this.kv.defer(`${this.prefix}:cooldown`, deadline);
     }
     async ranking<T>(fingerprint: string, schema: z.ZodType<T>, generate: () => Promise<T>) {
         const key = `${this.prefix}:ranking:${fingerprint}`;
@@ -86,7 +80,7 @@ export class WorkerStore {
         }
         const value = schema.parse(await generate());
         try {
-            await this.kv.set(key, value, { ex: 86400 });
+            await this.kv.set(key, value, 86400);
         } catch {
             log("ranking.cache_write_failed");
         }

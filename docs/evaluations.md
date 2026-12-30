@@ -1,10 +1,10 @@
 # Evaluating AI changes
 
-[Home](../README.md) · [Architecture](architecture.md) · [Quota recovery](operations.md#groq-daily-quota)
+[Home](../README.md) · [Architecture](architecture.md) · [Quota recovery](operations.md#provider-quota-and-retries)
 
 ## Offline checks
 
-Run `bun test tests/quality.test.ts tests/summaryFormat.test.ts tests/cacheSummary.test.ts`. The existing coverage job runs the same tests on each PR. A local mock supplies three responses through the Groq SDK. This exercises the production prompts, structured output parsing and scoring without Redis, credentials or provider requests.
+Run `bun test tests/modelAdapters.test.ts tests/providers.test.ts tests/quality.test.ts tests/summaryFormat.test.ts tests/cacheSummary.test.ts`. The existing coverage job runs the same tests on each PR. Offline fixtures exercise ranking and cited summaries through each configured SDK, including fenced JSON and invalid ID handling in text mode. A separate local mock supplies three responses through the Groq SDK. This exercises the production prompts, structured output parsing and scoring without Redis, credentials or provider requests.
 
 | Synthetic case | What to verify |
 | --- | --- |
@@ -17,9 +17,9 @@ The [fixture checks](../tests/quality.ts) recognize specific phrases and version
 
 ## Compare a model or prompt
 
-1. Set `GROQ_API_KEY` privately. Run `GROQ_MODEL="<baseline-model-id>" bun run eval:live` on the baseline revision.
+1. Choose a [model provider](configuration.md#choose-an-ai-provider). Set `AI_PROVIDER`, `AI_MODEL`, and the required endpoint or credentials, then run `bun run eval:live`.
 2. Repeat on the candidate revision with the intended model ID. Keep the fixtures unchanged. Vary one factor at a time.
 3. Compare the model ID, prompt hash, elapsed milliseconds, token counts, summary bullets and precision at five. The hash includes the rendered synthetic input. Each run makes at most three generation calls with SDK retries disabled. The first failure stops the run. Budget up to six calls for one comparison.
 4. Read the source fixtures alongside the output. Check versions, affected products, exploitation certainty and remediation. Reject unsupported claims even when the automated checks pass. Record the results and any skipped comparisons in the PR.
 
-Only the opt-in command contacts Groq. It uses synthetic data and runs separately from the server’s cooldown. Check provider quota before running. For a new regression, add the smallest synthetic example and a failing response to the offline suite before changing a prompt.
+The live evaluation contacts the configured model provider. It uses synthetic data and runs separately from the server’s cooldown. Check provider quota before running. For a new regression, add the smallest synthetic example and a failing response to the offline suite before changing a prompt.

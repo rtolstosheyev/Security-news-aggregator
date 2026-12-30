@@ -2,35 +2,33 @@ import { z } from "zod";
 import { digest, type Publication } from "../dao/persistence";
 import { articleId } from "../articleId";
 import { SummaryError } from "./summaryError";
-import { Redis } from "@upstash/redis";
-import { ENV } from "../configs/configProvider";
+import { SQLiteStore } from "../dao/sqlite";
+import { RedisStore } from "../dao/redis";
+import { localRanking } from "./provider";
+import { ENV, PROFILE, ai } from "../configs/configProvider";
 import { KVRepository, type News } from "../dao/db";
 import { complete } from "./aiService";
 import { initTemplate, reducedTemplate } from "../templates/aiTemplates";
 import { summarizeArticle } from "./scrapingService";
 
+function storage() {
+    if (ENV.STORAGE_PROVIDER === "sqlite") return new SQLiteStore(ENV.SQLITE_PATH);
+    if (!ENV.REDIS_URL) throw new Error("Missing REDIS_URL");
+    return new RedisStore(new Bun.RedisClient(ENV.REDIS_URL, { connectionTimeout: 10000, maxRetries: 3 }));
+}
 export const repository = new KVRepository(
-    new Redis({
-        url: ENV.UPSTASH_REDIS_REST_URL,
-        token: ENV.UPSTASH_REDIS_REST_TOKEN,
-        signal: () => AbortSignal.timeout(10000),
-        retry: { retries: 1 },
-    }),
-    ENV.UPSTASH_REDIS_REST_KEY,
+    storage(),
+    ENV.STORAGE_PROVIDER === "sqlite" ? "feed" : ENV.REDIS_KEY,
+    PROFILE,
 );
 
-export async function rank(
-    news: News[],
-    topics: string,
-    excluded: string,
-    limit: number,
-    model: string,
-    top = false,
-) {
+export async function rank(news: News[], topics: string, excluded: string, limit: number, top = false) {
     if (!news.length) return [];
     const size = Math.min(limit, news.length);
+    if (!ai) return localRanking(news, topics, excluded, size);
+    const { model } = ai;
     const template = top ? reducedTemplate : initTemplate;
-    const key = digest([template("", topics, excluded, size), model, news.map((n) => [n.id, n.title])]);
+    const key = digest([PROFILE, template("", topics, excluded, size), news.map((n) => [n.id, n.title])]);
     const byId = new Map(news.map((item) => [item.id, item]));
     const schema = z
         .array(z.object({ id: articleId, keywords: z.array(z.string()) }))
@@ -41,7 +39,7 @@ export async function rank(
                 new Set(rows.map((n) => n.id)).size === rows.length && rows.every((n) => byId.has(n.id)),
         );
     const rows = await repository.workers.ranking(key, schema, async () => {
-        const result = await complete(news, topics, excluded, size, model, template);
+        const result = await complete(news, topics, excluded, size, model, template, ENV.AI_TIMEOUT_MS);
         return result.map(({ id, keywords }) => ({ id, keywords }));
     });
     return rows.flatMap(({ id, keywords }) => {

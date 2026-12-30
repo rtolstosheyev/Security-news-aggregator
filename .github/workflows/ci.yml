@@ -129,8 +129,8 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           flavor: latest=false
           tags: |
-            type=sha,format=long
-            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/develop' }}
+            type=sha,format=long,enable=${{ github.ref_type == 'tag' }}
+            type=raw,value=test-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }},enable=${{ github.ref == 'refs/heads/develop' }}
             type=ref,event=tag
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: build
@@ -142,6 +142,19 @@ jobs:
           provenance: mode=min
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Verify the unique test tag against the build digest
+        if: github.ref == 'refs/heads/develop'
+        env:
+          PUBLISHED_TAGS: ${{ steps.meta.outputs.tags }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:test-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$GITHUB_SHA"
+          test "$PUBLISHED_TAGS" = "$image"
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          actual=$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')
+          test "$actual" = "$DIGEST"
+          echo "Verified \`$image\` at \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
 
   deploy-develop:
     needs: publish

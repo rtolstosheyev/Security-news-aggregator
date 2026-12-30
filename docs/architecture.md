@@ -2,19 +2,23 @@
 
 [Home](../README.md) · [Configuration](configuration.md) · [Operations](operations.md)
 
+The [provider factory](../src/services/provider.ts) selects a native SDK, gateway or OpenAI-compatible endpoint for model-backed operation. Schema mode uses provider-specific structured output. Text mode supplies JSON instructions. Both modes feed the same Zod validators. Local mode uses deterministic topic matching and publisher excerpts. The [storage interface](../src/dao/storage.ts) separates feed and worker operations from the [SQLite](../src/dao/sqlite.ts) and [Redis](../src/dao/redis.ts) implementations. Both paths use the same article identity, publication revisions and summary validation. See [provider settings](configuration.md#choose-an-ai-provider).
+
 The system answers two different questions. **What should we read this week?** A scheduled refresh selects articles using titles and team interests. **What does each article report?** A separate queue reads the selected pages and writes short summaries. Readers can use the feed while summaries are still running.
 
-![Configuration, feed collection, Groq ranking, Redis storage, background summaries and the Bun web server](diagrams/architecture.svg)
+![Configuration, feed collection, configurable ranking and storage, background summaries and the Bun web server](diagrams/architecture.svg)
 
 [Editable architecture diagram](diagrams/architecture.drawio)
 
 ## Follow one story
 
+The walkthrough describes model-backed processing. In local mode the worker checks the RSS description first and downloads the page only if it needs a better excerpt. Top 5 uses the same local scorer as feed selection.
+
 1. **Collect.** The [refresh worker](../src/workers/newsFetcher.ts) reads the configured feeds in sequence. The [parser](../src/services/feedService.ts) skips undated and out-of-window entries. A feed that fails to parse contributes no items. The worker continues with the remaining feeds.
 2. **Identify.** The [data layer](../src/dao/db.ts) derives a SHA-256 ID from the normalized publisher URL. It drops fragments and known marketing parameters while preserving article query parameters and the original link. A corrected headline retains its ID. A changed publication time, RSS description or validation version invalidates the saved summary.
-3. **Select.** The [selection logic](../src/workers/selection.ts) orders candidates newest first. If collection produces no eligible stories, the worker leaves Redis untouched. The [AI service](../src/services/aiService.ts) sends numbered titles, topics and exclusions to Groq. It maps the returned numbers back to known articles, attaches keywords and removes repeated IDs. The short numbers are valid only for that request.
-4. **Publish.** The [news service](../src/services/newsService.ts) publishes the selected article IDs and refresh metadata together in Redis. The home page sorts the stored articles by publication date. A new AI Top 5 request ranks this stored set and preserves the model's order. It cannot retrieve a story omitted by the refresh.
-5. **Summarize.** The [queue](../src/workers/summaryMaker.ts) skips saved results. The [scraper](../src/services/scrapingService.ts) reads up to 12,000 characters in offline Chromium, falling back to the RSS description if the article cannot be read. The [formatter](../src/services/summaryFormat.ts) selects up to 40 numbered sentences totaling at most 4,200 characters. Groq cites sentence numbers. The app resolves each citation locally and checks numerical claims, uncertainty and negation. Invalid optional fields are dropped. If the Issue fails validation, the app can retry with a configured alternate model, then select a complete, headline-related publisher sentence labeled **Source**. The checks cannot prove the meaning of a paraphrase.
+3. **Select.** The [selection logic](../src/workers/selection.ts) orders candidates newest first. If collection produces no eligible stories, the worker leaves the stored feed untouched. The [AI service](../src/services/aiService.ts) sends numbered titles, topics and exclusions to the configured model. It maps the returned numbers back to known articles, attaches keywords and removes repeated IDs. The short numbers are valid only for that request.
+4. **Publish.** The [news service](../src/services/newsService.ts) publishes the selected article IDs and refresh metadata together in the store. The home page sorts the stored articles by publication date. A new AI Top 5 request ranks this stored set and preserves the model's order. It cannot retrieve a story omitted by the refresh.
+5. **Summarize.** The [queue](../src/workers/summaryMaker.ts) skips saved results. The [scraper](../src/services/scrapingService.ts) reads up to 12,000 characters in offline Chromium, falling back to the RSS description if the article cannot be read. The [formatter](../src/services/summaryFormat.ts) selects up to 40 numbered sentences totaling at most 4,200 characters. The model cites sentence numbers. The app resolves each citation locally and checks numerical claims, uncertainty and negation. Invalid optional fields are dropped. If the Issue fails validation, the app can retry with a configured alternate model, then select a complete, headline-related publisher sentence labeled **Source**. The checks cannot prove the meaning of a paraphrase.
 6. **Display.** The [HTTP handler](../src/http.ts) renders the initial table. Bun transpiles the [TypeScript client](../src/resources/script.ts) once when the handler starts and serves it at `/script.js`. The client polls for pending summaries about every four seconds, updates cells by ID and builds the Excel file locally. Reload to pick up a changed article list.
 
 For example, if two feeds publish the same URL with the same title, the worker keeps one record. When an analyst applies a limit of three and then requests AI Top 5, the ranking considers the entire stored feed. The export contains the returned ranked selection.
@@ -29,11 +33,11 @@ The [theme script](../src/resources/theme.js) runs before the stylesheet loads. 
 
 | State | Location | Lifetime |
 | --- | --- | --- |
-| Feed membership | Root hash `news-test` or `news-prd` | Ordered IDs, publication timestamp, configuration fingerprint and revision persist across restarts. |
+| Feed membership | SQLite feed record or Redis root hash | Ordered IDs, publication timestamp, configuration fingerprint and revision persist across restarts. |
 | Articles and summaries | Separate records under `<root>:v2:` | Active records have no expiry. Removed records expire after 30 days. Returning articles can reuse matching summaries. |
-| Summary progress | Bun queue and Redis retry records | Restart rebuilds the queue. Failed rows retain reason, attempt count and next retry time for seven days. Success clears the retry record. |
-| Ranking and AI Top 5 | Redis ranking records | Results are reusable for 24 hours for the same model, prompt, topics, exclusions, requested size and ordered IDs and headlines. |
-| Provider cooldown | Redis deadline and process memory | A new process restores the deadline at startup. Each environment has its own cooldown even if the account budget is shared. |
+| Summary progress | Bun queue and stored retry records | Restart rebuilds the queue. Failed rows retain reason, attempt count and next retry time for seven days. Success clears the retry record. |
+| Ranking and AI Top 5 | Model ranking records | Results are reusable for 24 hours for the same model, prompt, topics, exclusions, requested size and ordered IDs and headlines. |
+| Provider cooldown | Stored deadline and process memory | A new process restores the deadline at startup. Each environment has its own cooldown even if the account budget is shared. |
 | Theme | Browser local storage | The `feed-theme` key stores light or dark across visits. If storage is unavailable, the toggle lasts until reload. |
 | Visible rows and column visibility | Browser tab | Apply, Reset and Show/Hide operate on the loaded rows. The initial `?count=3` query limits the view. |
 
@@ -43,7 +47,7 @@ The [theme script](../src/resources/theme.js) runs before the stylesheet loads. 
 
 The [entry point](../src/app.ts) starts listening before refresh. By default, a fresh feed skips initial RSS collection. The next refresh is due at the stored publication time plus the configured interval. A minute timer checks deadlines and calendar-window changes while the process is awake. Changed preferences, feeds, model or selection size invalidate the startup cache. An empty collection or failed ranking keeps the prior selection. With no stored feed, a ranking failure publishes recent candidates.
 
-A Redis script compares the expected revision before publishing. Reads fetch the root hash and batch the articles and summaries in a revision-checked MGET. If publication intervenes, the reader retries once. Homepage and ranking reads share a five-second process cache invalidated on local writes. Readiness bypasses this cache. A late summary write cannot overwrite a newer publication. Keep one writer per environment because separate workers can still spend quota on duplicate work.
+SQLite uses a transaction for each publication, guarded summary write and consistent member read. In Redis, a Lua script compares the expected revision before publishing. Reads fetch the feed field of the root hash and batch the articles and summaries in a revision-checked MGET. If publication intervenes, the reader retries once. Homepage and ranking reads share a five-second process cache invalidated on local writes. Readiness bypasses this cache. A late summary write cannot overwrite a newer publication. Keep one writer per environment because separate workers can still spend quota on duplicate work.
 
 ## HTTP interface
 
@@ -80,6 +84,6 @@ The [outbound client](../src/services/publicWeb.ts) accepts HTTP and HTTPS on de
 
 The handler serves an allowlist of static assets. Its content security policy restricts scripts to the same origin and blocks framing. POST requests marked `Sec-Fetch-Site: cross-site` receive HTTP 403. Clients can omit that header, so these checks cannot identify callers.
 
-The service sends extracted text to a third-party model. Review source URLs and data-sharing requirements before adding feeds. Treat model output as a reading aid. Verify versions, exploitation claims and mitigations at the original link. The app has no built-in authentication for these endpoints. Restrict access at the hosting layer if the feed is private or AI usage must be controlled.
+Model-backed processing sends extracted text to the configured endpoint. Local processing keeps the text in the app. Review source URLs and data-sharing requirements before adding feeds. Treat model output as a reading aid. Verify versions, exploitation claims and mitigations at the original link. The app has no built-in authentication for these endpoints. Restrict access at the hosting layer if the feed is private or AI usage must be controlled.
 
 The current implementation uses configured RSS feeds and an optional email digest. Dark-web monitoring, source credibility scores, trend dashboards and chat notifications remain outside the implemented workflow.

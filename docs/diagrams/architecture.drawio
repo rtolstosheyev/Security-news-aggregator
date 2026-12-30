@@ -41,7 +41,7 @@
         <mxCell id="rank0" vertex="1" parent="rank" value="Rank or reuse results" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="rank1" vertex="1" parent="rank" value="Send titles and preferences" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="rank1" vertex="1" parent="rank" value="Local, native SDK or gateway" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="rank2" vertex="1" parent="rank" value="Use cache on ranking failure" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
@@ -62,10 +62,10 @@
         <mxCell id="redis" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="395" y="290" width="290" height="116" />
         </mxCell>
-        <mxCell id="redis0" vertex="1" parent="redis" value="Upstash Redis" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="redis0" vertex="1" parent="redis" value="SQLite or Redis" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="redis1" vertex="1" parent="redis" value="Root hash and article records" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="redis1" vertex="1" parent="redis" value="Feed and article records" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="redis2" vertex="1" parent="redis" value="Store summaries by article ID" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
@@ -116,7 +116,7 @@
         <mxCell id="scrape1" vertex="1" parent="scrape" value="Read bounded HTML, no scripts" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="scrape2" vertex="1" parent="scrape" value="Send extracted text to Groq" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="scrape2" vertex="1" parent="scrape" value="Excerpt or configured model" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
         <mxCell id="health" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">

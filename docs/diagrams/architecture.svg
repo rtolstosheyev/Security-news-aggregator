@@ -20,15 +20,15 @@
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="207" fill="#253D53">Filter dates and deduplicate</text>
   <rect x="750" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#204E99">Rank or reuse results</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">Send titles and preferences</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">Local, native SDK or gateway</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="207" fill="#253D53">Use cache on ranking failure</text>
   <rect x="750" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="323" fill="#086557">Publish a selection</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Check the feed revision</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Publish IDs and metadata</text>
   <rect x="395" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="323" fill="#086557">Upstash Redis</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">Root hash and article records</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="323" fill="#086557">SQLite or Redis</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">Feed and article records</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="382" fill="#253D53">Store summaries by article ID</text>
   <rect x="40" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="323" fill="#086557">HTTP routes</text>
@@ -45,7 +45,7 @@
   <rect x="750" y="465" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="498" fill="#89500B">Offline Chromium</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="531" fill="#253D53">Read bounded HTML, no scripts</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="557" fill="#253D53">Send extracted text to Groq</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="557" fill="#253D53">Excerpt or configured model</text>
   <rect x="40" y="640" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="673" fill="#204E99">Process diagnostics</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="706" fill="#253D53">Liveness, readiness, metrics</text>

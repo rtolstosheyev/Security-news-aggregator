@@ -5,8 +5,8 @@ import { log, recordUsage } from "../telemetry";
 
 import { chromium } from "playwright";
 import { generateText } from "ai";
-import { groq } from "@ai-sdk/groq";
-import { CONFIG } from "./../configs/configProvider.ts";
+
+import { CONFIG, ENV, ai } from "../configs/configProvider";
 import type { News } from "../dao/db";
 import { supportedSummary, summaryRequest } from "./summaryFormat";
 
@@ -74,20 +74,30 @@ async function source(item: News) {
 
 export async function summarizeArticle(item: News) {
     if (item.summary) return item.summary;
+    if (!ai && item.feedDescription) {
+        const excerpt = summaryRequest(item.feedDescription).excerpt(item.title);
+        if (excerpt) return excerpt;
+    }
     await Bun.sleep(CONFIG.request_rate_mseconds);
     const article = await source(item);
     const { options, resolve, excerpt } = summaryRequest(article);
     if (!options.prompt) throw new SummaryError("source");
+    if (!ai) {
+        const sentence = excerpt(item.title);
+        if (!sentence) throw new SummaryError("source");
+        return sentence;
+    }
     const start = Date.now();
-    const generate = async (model: string) => {
+    const { model: primary, fallback } = ai;
+    const generate = async (model: typeof primary) => {
         try {
             const result = await quota.run(
                 () =>
                     generateText({
-                        model: groq(model),
+                        model,
                         ...options,
                         maxRetries: 0,
-                        abortSignal: AbortSignal.timeout(45000),
+                        abortSignal: AbortSignal.timeout(ENV.AI_TIMEOUT_MS),
                     }),
                 true,
             );
@@ -102,11 +112,7 @@ export async function summarizeArticle(item: News) {
         }
     };
     try {
-        return await recoverSummary(
-            CONFIG.ai_model,
-            process.env.GROQ_SUMMARY_FALLBACK_MODEL?.trim(),
-            generate,
-        );
+        return await recoverSummary(primary, fallback, generate);
     } catch (error) {
         if (error instanceof SummaryError && error.reason === "validation") {
             const sentence = excerpt(item.title);

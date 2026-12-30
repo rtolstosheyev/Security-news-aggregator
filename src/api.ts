@@ -65,7 +65,7 @@ export const openapi = {
         "/health/live": live,
         "/health/ready": {
             get: {
-                summary: "Check Redis and feed availability",
+                summary: "Check storage and feed availability",
                 responses: {
                     200: { description: "At least one valid article", content: json(readySchema) },
                     503: { description: "Empty feed or unavailable storage", content: json(offlineSchema) },

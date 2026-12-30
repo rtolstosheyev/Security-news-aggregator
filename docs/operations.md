@@ -6,6 +6,10 @@
 
 [Editable delivery diagram](diagrams/delivery.drawio) · [CI workflow](../.github/workflows/ci.yml) · [Reusable deployment workflow](../.github/workflows/deploy.yml)
 
+## Provider selection
+
+Check the `ai` and `storage` fields of the `server.started` log. [Provider configuration](configuration.md#choose-an-ai-provider) lists native SDKs, gateway profiles, custom servers and local mode. The hosted release examples below assume a [native Redis connection](configuration.md#redis-connection). To keep hosted deployments from silently switching to local processing when credentials are removed, set `AI_PROVIDER` and `STORAGE_PROVIDER` explicitly. For Groq, set `AI_PROVIDER=groq`, `AI_API_KEY` and `AI_MODEL`. Remove the old `ai_model` field from custom YAML files before starting the new version. SQLite needs a writable persistent directory across deploys.
+
 ## Render availability
 
 The hosted Render deployment is for testing only. The production label below identifies the release path and does not guarantee continuous availability.
@@ -19,7 +23,7 @@ The [workflow](../.github/workflows/ci.yml) publishes to `ghcr.io/rtolstosheyev/
 | Event | GHCR image tags | Render hook | Redis root |
 | --- | --- | --- | --- |
 | Pull request to either branch | Build check only | None | Disposable CI database |
-| Push to `develop` | `latest` and `sha-<full commit>` | `RENDER_WEBHOOK_DEPLOY_TEST` | `news-test` |
+| Push to `develop` | `test-<run-id>-<attempt>-<full commit>` | `RENDER_WEBHOOK_DEPLOY_TEST` | `news-test` |
 | Push to `master` | Build check only | None | Disposable CI database |
 | New numeric release tag on a commit in `master` | Exact version and `sha-<full commit>` | `RENDER_WEBHOOK_DEPLOY` | `news-prd` |
 | Weekly schedule | Security scans only | None | None |
@@ -42,7 +46,7 @@ The [workflow](../.github/workflows/ci.yml) publishes to `ghcr.io/rtolstosheyev/
 
 ### Render configuration and rollback
 
-Use image-backed services pointing to the same GHCR repository. Give Render pull access and store each service's **plain** deploy hook in the corresponding Actions secret. Remove any existing `imgURL` or `ref` override from the hook. The workflow supplies the [Render image override](https://render.com/docs/deploy-hooks) as a URL-encoded `ghcr.io/rtolstosheyev/security-news-aggregator@sha256:…`. Both environments deploy the build's digest even if another run moves a tag. Keep the test default on `latest`. For manual production deploys choose the intended version or digest explicitly. The legacy `stable` alias no longer advances. Disable any independent branch-based production deployment.
+Use image-backed services pointing to the same GHCR repository. Give Render pull access and store each service's **plain** deploy hook in the corresponding Actions secret. Remove any existing `imgURL` or `ref` override from the hook. The workflow supplies the [Render image override](https://render.com/docs/deploy-hooks) as a URL-encoded `ghcr.io/rtolstosheyev/security-news-aggregator@sha256:…`. Both environments deploy the build's digest even if another run moves a tag. For manual deployments, pin each service to a known-good digest in Render. The hook override applies to a single deployment. Old `latest` and `stable` aliases no longer advance. Disable any independent branch-based production deployment.
 
 **Set the Redis key on each service separately.** Two keys in the same database separate records but share credentials and quotas. Keep hook URLs and tokens out of logs. Restrict release tag creation, updates and deletion to trusted maintainers using GitHub rulesets. The workflow on the tagged commit determines what runs.
 
@@ -75,11 +79,11 @@ curl -sS http://localhost:3000/health/ready
 curl -fsS http://localhost:3000/metrics
 ```
 
-- **Liveness** reports that Bun responds. **Readiness** reads Redis and requires at least one valid article. A cached feed may be ready while a refresh is failing.
+- **Liveness** reports that Bun responds. **Readiness** reads the active store and requires at least one valid article. A cached feed may be ready while a refresh is failing.
 - **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. The stored `lastPublishedAt` survives restarts. It is null until a publication timestamp is available.
 - **Logs** are JSON events. Check `feed.failed` for failing hosts, `ranking.failed` for fallback, and `refresh.completed` for duration, outcome and count. The outcomes `startup_cache`, `cached` and `no_candidates` retain the existing selection. The outcome `recent` indicates a cold start without AI ranking.
-- **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from Redis on the next launch.
-- **Image metadata** includes a commit SHA tag alongside the version or latest tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
+- **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from the configured store on the next launch.
+- **Image metadata** identifies each test build by run ID, attempt and full commit. The publish job verifies the single test tag resolves to the build digest before calling Render. A rerun that rebuilds the image gets a new tag. Production releases carry both a version and a commit SHA tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
 
 Run `bun run check` for static checks, `bun run format` to apply formatting, and `bun run coverage` to inspect coverage of modules loaded by the tests. The browser test can use `CHROMIUM_CHANNEL=chrome bun run coverage` if Chrome is already installed.
 
@@ -96,20 +100,18 @@ Compare two samples from the same process. A decrease in `uptimeSeconds` indicat
 
 ## Redis migration and rollback
 
-Use one writer per root. Set `UPSTASH_REDIS_REST_KEY=news-prd` for production and `news-test` for testing. The application maps an explicit legacy value of `news` to `news-prd`. It reads the original `news` hash only when the production root is empty. It leaves that original hash untouched. No other environment imports from it.
-
-1. Stop other writers using the same key before rollout. Ensure Redis permissions include the root and its `:v2:*` keys.
-2. On first startup, valid legacy records are reindexed by canonical URL. An existing legacy hash at the destination is backed up as `<root>:v2:legacy` for 30 days during migration. The old selection remains readable while the app checks RSS. A migrated feed has no known publication date until collection succeeds.
-3. Check `cache.migrated`, `refresh.completed`, readiness and the latest article dates. A restart while fresh should report `startup_cache`. Confirm that missing summaries resume and completed records are reused.
-4. For rollback, stop new writers first. An older production image can use the untouched `news` hash. For an in-place migration, preserve the current root and restore the legacy backup to the original name without an expiry before starting the old version. Backups reflect migration time, so later updates require another refresh.
+1. Set `STORAGE_PROVIDER=redis`, the native `REDIS_URL` and the correct `REDIS_KEY` on each service before deploying. Keep `news-test` and `news-prd` separate. Replace REST credentials with a connection URI from the provider. A REST token may differ from the database password.
+2. Stop other writers using the same key. The app reads the configured root only. No automatic import runs. To move to another server, either start with an empty root and allow a fresh collection or transfer the root and all its `:v2:*` records together, preserving expiry times.
+3. Check `server.started` for `storage=redis`, then inspect `refresh.completed`, readiness and article dates. Verify a fresh restart reports `startup_cache`. Confirm that missing summaries resume and completed records are reused.
+4. For rollback, stop new writers and restore the previous image and its matching connection settings. Keep the old database available until you have verified the new service.
 
 The CI verification job runs [persistence tests](../tests/persistence.test.ts) against a disposable Redis container. For local testing, start a disposable Redis on loopback and pass its port with `TEST_REDIS_PORT=6379 bun test tests/persistence.test.ts`. Without a port, the integration case is skipped. Never point it at a live database.
 
 ## Existing summaries after the validation update
 
-Redis reads remove placeholder fields such as `none`, `identify` and `confirmed_losses`. A valid issue can remain visible without an action. Invalid issues and old summaries containing digits without the `summaryEvidenceChecked` flag are treated as missing. On startup or refresh the existing queue regenerates them under the normal quota controls. This can temporarily increase usage by one generation per affected article before retries.
+Storage reads remove placeholder fields such as `none`, `identify` and `confirmed_losses`. A valid issue can remain visible without an action. Invalid issues and summaries with a different evidence version are treated as missing. On startup or refresh the existing queue regenerates them under the normal quota controls. This can temporarily increase usage by one generation per affected article before retries.
 
-Successful writes retain the flag across refreshes. Automatic retries begin after five minutes and double up to 24 hours, respecting any longer provider cooldown. The running process checks once per minute. Manual retries can bypass the backoff after cooldown. Check the failed count at `/metrics` and the provider cooldown before using **Retry Summaries**. Opening the feed or reading the digest does not start regeneration.
+Automatic retries begin after five minutes and double up to 24 hours, respecting any longer provider cooldown. The running process checks once per minute. Manual retries can bypass the backoff after cooldown. Check the failed count at `/metrics` and the provider cooldown before using **Retry Summaries**. Opening the feed or reading the digest does not start regeneration.
 
 ## Diagnose missing summaries
 
@@ -119,24 +121,24 @@ Check `GET /api/summaries` for the failed row’s `reason` and match its ID to t
 | --- | --- |
 | `source` | Check the publisher and `summary.download_failed`. A timeout, HTTP 408 or 5xx gets one retry. A usable RSS description can substitute for the page after the next feed refresh. |
 | `quota` | Check `aiRetryAfterSeconds` before retrying. |
-| `provider` | Check the Groq model and credentials. Transient errors can retry once. |
+| `provider` | Check the configured model or deployment name, endpoint, credentials and region. Try `AI_OUTPUT_MODE=text` for models that reject structured output. Transient errors can retry once. |
 | `validation` | The generated issue failed checks and no suitable publisher excerpt was available. Review the original link. |
-| `storage` | Check Redis write access, latency and quota. |
+| `storage` | Check SQLite directory permissions and disk space or Redis write access, latency and quota. |
 | `unknown` | Investigate the worker for an unexpected error. |
 
 A **Source** row is a cached publisher excerpt. Look for `summary.excerpt` in the logs. The `summary.rss` event identifies use of the feed description. An optional second model shares the retry budget with transient provider failures. The short 429 cooldown below is handled separately.
 
-## Groq daily quota
+## Provider quota and retries
 
 ![Recovery paths for feed ranking, AI Top 5 and summary retries](diagrams/recovery.svg)
 
 [Editable recovery diagram](diagrams/recovery.drawio)
 
-The [quota handler](../src/services/quota.ts) shares a cooldown across ranking and summaries. It accepts a delay in seconds or an HTTP date from Groq, adds a one-second margin and falls back to 60 seconds if the deadline is unusable. A summary can wait up to 90 seconds and retry once after a 429. Longer waits leave failed rows for manual retry. Feed ranking and AI Top 5 skip the wait.
+The [quota handler](../src/services/quota.ts) shares a cooldown across ranking and summaries. It accepts a delay in seconds or an HTTP date from the configured provider, adds a one-second margin and falls back to 60 seconds if the deadline is unusable. A summary can wait up to 90 seconds and retry once after a 429. Longer waits defer failed rows until their next retry time. Feed ranking and AI Top 5 skip the wait.
 
 Groq returned HTTP 429 at **100 of 100 requests per day (RPD)** for `qwen/qwen3.8-27b` in the test organization. This is an observed provider limit. Check [your Groq limits](https://console.groq.com/settings/limits) for the current model and plan. [Groq applies limits across the organization](https://console.groq.com/docs/rate-limits). Local, test and production processes using the same organization and model can consume the same quota even with separate Redis keys.
 
-A refresh that ranks the feed once and generates 20 new summaries takes about **21 requests** before retries. An uncached AI Top 5 ranking adds one more. Reusing saved summaries reduces this cost. The app's per-minute request limits are separate from Groq's daily budget.
+A refresh that ranks the feed once and generates 10 new summaries takes about **11 requests** before retries. An uncached AI Top 5 ranking adds one more. Reusing saved summaries reduces this cost. The app's per-minute request limits are separate from the provider's quota.
 
 1. Check the provider error for `RPD`. A 429 can also indicate a shorter request or token limit.
 2. Check `aiRetryAfterSeconds` at `/metrics`. This is the current process's cooldown, not the remaining daily allowance. The `aiCalls` counter includes only successful calls since startup. Restarting the process does not restore provider quota.
@@ -157,7 +159,7 @@ After preparing a dedicated local `.env`, run these commands from the checkout. 
 
 ```sh
 docker build -t security-news:local .
-docker run --rm --env-file .env -e PORT=3000 -e UPSTASH_REDIS_REST_KEY=news-local-docker -p 127.0.0.1:3001:3000 security-news:local
+docker run --rm --env-file .env -e PORT=3000 -e REDIS_KEY=news-local-docker -p 127.0.0.1:3001:3000 security-news:local
 ```
 
 In another terminal run `curl -fsS http://localhost:3001/health`. The image contains the checked-in YAML. The [Docker build context](../.dockerignore) excludes local credentials, Office documents and development artifacts.
@@ -172,10 +174,10 @@ In another terminal run `curl -fsS http://localhost:3001/health`. The image cont
 | Login succeeds but push reports `permission_denied: read_package` | In the GitHub package settings, grant this repository **Write** under **Manage Actions access**. Retry publication. |
 | Render hook returns HTTP 400 | Check the environment-specific secret against the target service's full hook URL and review any image or ref parameters. Avoid printing the URL. |
 | Render accepts the hook but the rollout fails | Inspect Render logs for that deployment's start and finish window. Confirm the image digest, environment and first fatal exception. A single RSS parse warning can be recoverable. |
-| Retired model or unavailable ranking | Set `GROQ_MODEL` to a supported structured-output model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
-| No articles | Check the Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
+| Retired model or unavailable ranking | Set `AI_MODEL` to an available model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
+| No articles | Check the SQLite path or Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
 | Summaries are slow or failed | Inspect `/api/summaries`. One article runs at a time. Check `aiRetryAfterSeconds` for the shared provider cooldown after HTTP 429. Summary calls can wait for up to 90 seconds and retry once. For longer waits, use Retry Summaries after the cooldown. Check provider quotas, Chromium startup and publisher access, then retry failed rows. |
-| Shared test data changed unexpectedly | Check all processes using the same Upstash endpoint and key. Use separate local keys and avoid multiple writers. |
+| Shared test data changed unexpectedly | Check all processes using the same Redis endpoint and key. Use separate local keys and avoid multiple writers. |
 
 For a bad rollout, identify the previous healthy image digest in Render and use the service's rollback control if available. Revert the offending change through a PR to make the correction durable. Verify the feed again because rolling back code does not restore Redis data.
 
@@ -189,4 +191,4 @@ Open an editable source in [diagrams.net](https://app.diagrams.net/) using **Fil
 | Runtime | [architecture.drawio](diagrams/architecture.drawio) | [SVG](diagrams/architecture.svg) |
 | CI and deployment | [delivery.drawio](diagrams/delivery.drawio) | [SVG](diagrams/delivery.svg) |
 | Persistence | [persistence.drawio](diagrams/persistence.drawio) | [SVG](diagrams/persistence.svg) |
-| Groq recovery | [recovery.drawio](diagrams/recovery.drawio) | [SVG](diagrams/recovery.svg) |
+| Provider recovery | [recovery.drawio](diagrams/recovery.drawio) | [SVG](diagrams/recovery.svg) |
