@@ -72,7 +72,7 @@ email_notifications:
     - "roman.tolstosheyev.std@bhos.edu.az"
   cron: "21 17 * * 3"
 
-max_articles: 20
+max_articles: 10
 ai_model: "qwen/qwen3.8-27b"
 refresh_rate_minutes: 1440 # 24 hours
 request_rate_mseconds: 3000

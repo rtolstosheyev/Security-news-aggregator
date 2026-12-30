@@ -4,6 +4,13 @@ import { dateWindow, validateEnvironment, yamlSchema } from "../src/configs/sche
 import { parseArticles } from "../src/services/feedService";
 import { boundedText, publicIPv4 } from "../src/services/publicWeb";
 
+test("the feed defaults to ten articles and accepts an explicit limit", async () => {
+    const config = parse(await Bun.file("config.yaml").text());
+    expect(config.max_articles).toBe(10);
+    expect(yamlSchema.parse({ ...config, max_articles: undefined }).max_articles).toBe(10);
+    expect(yamlSchema.parse({ ...config, max_articles: 20 }).max_articles).toBe(20);
+});
+
 test("checked-in exclusions are active and typos fail validation", async () => {
     const config = yamlSchema.parse(parse(await Bun.file("config.yaml").text()));
     expect(config.exclude_topics.length).toBeGreaterThan(0);

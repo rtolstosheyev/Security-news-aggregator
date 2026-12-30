@@ -49,7 +49,7 @@ email_notifications:
 | `topics` | Required | Nonempty list of security interests. |
 | `exclude_topics` | Empty list | The repository excludes seven categories including marketing and training. |
 | `data_period` | Required | `previous_week` |
-| `max_articles` | 20 | Up to 20 articles per successful ranking. Allowed range 1–100. A cached fallback can retain an earlier size. |
+| `max_articles` | 10 | Up to 10 articles per successful ranking. Allowed range 1–100. A cached fallback can retain an earlier size. |
 | `ai_model` | `qwen/qwen3.8-27b` | Shared by feed ranking, AI Top 5 and summaries. |
 | `refresh_rate_minutes` | 60 | 1440 minutes between attempts. Allowed range 1–35791 to fit the timer. |
 | `request_rate_mseconds` | 1000 | 3000 milliseconds before each article download. Allowed range 0–60000. |

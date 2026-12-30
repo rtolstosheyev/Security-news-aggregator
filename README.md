@@ -75,11 +75,11 @@ Chromium extracts text from downloaded articles with page scripts disabled. If C
 
 ## Customize your briefing
 
-The default configuration checks five feeds daily and selects up to 20 articles from the previous week. For a smaller daily review, change these two values in [config.yaml](config.yaml) and restart the server.
+The default configuration checks five feeds daily and selects up to 10 articles from the previous week. For a smaller daily review, change these two values in [config.yaml](config.yaml) and restart the server.
 
 ```yaml
 data_period: today
-max_articles: 10
+max_articles: 5
 ```
 
 Ranking and new summaries share your Groq quota. Filtering, reading saved summaries and exporting to Excel use no AI requests. See [quota and retry behavior](docs/operations.md#groq-daily-quota).
@@ -109,7 +109,7 @@ Ranking and new summaries share your Groq quota. Filtering, reading saved summar
 A push to `develop` publishes `latest` and updates the test service. Merging into `master` runs verification only. Push a new numeric Git tag on a commit in `master` to publish the matching container version and deploy its digest to production.
 
 ```sh
-docker pull ghcr.io/rtolstosheyev/security-news-aggregator:0.2.0
+docker pull ghcr.io/rtolstosheyev/security-news-aggregator:0.2.1
 ```
 
 [Version history](https://github.com/rtolstosheyev/Security-news-aggregator/tags) · [Release and rollback guide](docs/operations.md#release-checklist) · [Delivery diagram](docs/diagrams/delivery.svg)

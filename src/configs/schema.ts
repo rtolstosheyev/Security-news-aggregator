@@ -21,7 +21,7 @@ export const yamlSchema = z.strictObject({
         z.enum(["today", "this_week", "previous_week"]),
     ]),
     exclude_topics: z.array(text).default([]),
-    max_articles: z.int().min(1).max(100).default(20),
+    max_articles: z.int().min(1).max(100).default(10),
     ai_model: text.default("qwen/qwen3.8-27b"),
     refresh_rate_minutes: z.int().min(1).max(35791).default(60),
     request_rate_mseconds: z.int().min(0).max(60000).default(1000),
