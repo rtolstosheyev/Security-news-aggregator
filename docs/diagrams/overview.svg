@@ -19,9 +19,9 @@
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="181" fill="#253D53">Show the newest N articles</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="207" fill="#253D53">No model request</text>
   <rect x="40" y="285" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="318" fill="#086557">AI Top 5</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="318" fill="#086557">Top 5</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="351" fill="#253D53">Rank the full stored feed</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="377" fill="#253D53">Reuse a cached ranking</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="377" fill="#253D53">Topic matches or AI ranking</text>
   <rect x="395" y="285" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="318" fill="#204E99">Check the source</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="351" fill="#253D53">Show or hide summary bullets</text>

@@ -85,6 +85,7 @@ const byArticle = new Map(articles.map((row) => [articleId(row), row]));
 const input = byId("newsCount", HTMLInputElement);
 const reset = byId("resetFilter", HTMLButtonElement);
 const topButton = byId("topNews", HTMLButtonElement);
+const rankingLabel = topButton.textContent.includes("AI") ? "AI ranking" : "Topic ranking";
 const toggle = byId("toggleSummaries", HTMLButtonElement);
 const retry = byId("retrySummaries", HTMLButtonElement);
 const progress = byId("summaryProgress", HTMLElement);
@@ -215,7 +216,7 @@ function display(rows: HTMLTableRowElement[], isRanked = false) {
     input.value = String(rows.length || "");
     renderSummaries();
     byId("counter", HTMLElement).textContent =
-        `Showing ${rows.length} of ${articles.length} articles${ranked ? " · AI ranking" : ""}`;
+        `Showing ${rows.length} of ${articles.length} articles${ranked ? ` · ${rankingLabel}` : ""}`;
     message.textContent = "";
     controls();
 }
@@ -294,7 +295,7 @@ topButton.onclick = async () => {
     } catch {
         if (signal.aborted) return;
         operation = undefined;
-        message.textContent = "AI ranking unavailable. Your selection is unchanged. Please try again later.";
+        message.textContent = "Ranking unavailable. Your selection is unchanged. Please try again later.";
         controls();
     }
 };

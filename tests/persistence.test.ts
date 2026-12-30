@@ -1,3 +1,4 @@
+import { UpstashStore } from "../src/dao/upstash";
 import { expect, test } from "bun:test";
 import { newsFactory, legacyArticles, summaryVersion, KVRepository } from "../src/dao/db";
 import { canonicalUrl, fresh } from "../src/dao/persistence";
@@ -56,7 +57,7 @@ test.skipIf(!port)("Redis migration, atomic publication, retention and restart r
         },
     });
     try {
-        const first = new KVRepository(kv, key);
+        const first = new KVRepository(new UpstashStore(kv), key);
         const legacy = { ...story, id: "f".repeat(64), summary: "• Issue — Saved summary" };
         await client.send("HSET", [key, legacy.id, JSON.stringify(legacy)]);
         const old = await first.snapshot();
@@ -76,7 +77,7 @@ test.skipIf(!port)("Redis migration, atomic publication, retention and restart r
         expect((await first.find())[0]?.id).toBe(other.id);
         const three = await first.replace([story, other], two, "third");
         expect(await client.ttl(saved)).toBe(-1);
-        const next = new KVRepository(kv, key);
+        const next = new KVRepository(new UpstashStore(kv), key);
         expect((await next.find()).find((n) => n.id === story.id)?.summary).toBe(legacy.summary);
         const queue = new SummaryQueue(async () => undefined, next.workers);
         queue.load([other], three);
@@ -102,7 +103,7 @@ test.skipIf(!port)("Redis migration, atomic publication, retention and restart r
         expect(await client.hlen(key)).toBe(2);
         expect(await client.ttl(`${key}:v2:legacy`)).toBeGreaterThan(2591900);
         expect(await client.hget(`${key}:v2:legacy`, legacy.id)).toBe(JSON.stringify(legacy));
-        const isolated = new KVRepository(kv, `${key}-test`);
+        const isolated = new KVRepository(new UpstashStore(kv), `${key}-test`);
         expect(await isolated.find()).toEqual([]);
         await isolated.replace([other], null, "test");
         expect((await first.find(true))[0]?.id).toBe(story.id);
@@ -132,7 +133,7 @@ test("only an empty production root imports the original news hash", async () =>
             return { result: (key === "news" ? [story.id, JSON.stringify(story)] : []) as T };
         },
     });
-    expect(await new KVRepository(kv, "news-test").find()).toEqual([]);
-    expect(await new KVRepository(kv, "news-prd").find()).toEqual([story]);
+    expect(await new KVRepository(new UpstashStore(kv), "news-test").find()).toEqual([]);
+    expect(await new KVRepository(new UpstashStore(kv), "news-prd").find()).toEqual([story]);
     expect(reads).toEqual(["news-test", "news-prd", "news"]);
 });

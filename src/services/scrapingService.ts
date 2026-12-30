@@ -5,8 +5,8 @@ import { log, recordUsage } from "../telemetry";
 
 import { chromium } from "playwright";
 import { generateText } from "ai";
-import { groq } from "@ai-sdk/groq";
-import { CONFIG } from "./../configs/configProvider.ts";
+
+import { CONFIG, ENV, provider } from "./../configs/configProvider.ts";
 import type { News } from "../dao/db";
 import { supportedSummary, summaryRequest } from "./summaryFormat";
 
@@ -74,20 +74,30 @@ async function source(item: News) {
 
 export async function summarizeArticle(item: News) {
     if (item.summary) return item.summary;
+    if (!provider && item.feedDescription) {
+        const excerpt = summaryRequest(item.feedDescription).excerpt(item.title);
+        if (excerpt) return excerpt;
+    }
     await Bun.sleep(CONFIG.request_rate_mseconds);
     const article = await source(item);
     const { options, resolve, excerpt } = summaryRequest(article);
     if (!options.prompt) throw new SummaryError("source");
+    const selectedProvider = provider;
+    if (!selectedProvider) {
+        const sentence = excerpt(item.title);
+        if (!sentence) throw new SummaryError("source");
+        return sentence;
+    }
     const start = Date.now();
     const generate = async (model: string) => {
         try {
             const result = await quota.run(
                 () =>
                     generateText({
-                        model: groq(model),
+                        model: selectedProvider(model),
                         ...options,
                         maxRetries: 0,
-                        abortSignal: AbortSignal.timeout(45000),
+                        abortSignal: AbortSignal.timeout(ENV.AI_TIMEOUT_MS),
                     }),
                 true,
             );
@@ -104,7 +114,8 @@ export async function summarizeArticle(item: News) {
     try {
         return await recoverSummary(
             CONFIG.ai_model,
-            process.env.GROQ_SUMMARY_FALLBACK_MODEL?.trim(),
+            ENV.AI_SUMMARY_FALLBACK_MODEL ??
+                (ENV.AI_PROVIDER === "groq" ? ENV.GROQ_SUMMARY_FALLBACK_MODEL : undefined),
             generate,
         );
     } catch (error) {

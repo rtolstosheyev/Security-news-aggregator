@@ -1,5 +1,5 @@
 import { Cron } from "croner";
-import { CONFIG, ENV, REFRESH_RATE_MINUTES } from "./configs/configProvider";
+import { CONFIG, ENV, PROFILE, REFRESH_RATE_MINUTES } from "./configs/configProvider";
 import { createHandler } from "./http";
 import { sendNews } from "./services/mailService";
 import { repository, summarize } from "./services/newsService";
@@ -10,7 +10,7 @@ import { feedPlan, processor, topIds } from "./workers/newsFetcher";
 import { SummaryQueue } from "./workers/summaryMaker";
 
 const state = { refreshing: false, lastPublishedAt: null as string | null, outcome: "starting" };
-const summaries = new SummaryQueue(summarize, repository.workers);
+const summaries = new SummaryQueue(summarize, repository.workers, PROFILE);
 const interval = REFRESH_RATE_MINUTES * 60000;
 const retryDelay = Math.min(interval, 15 * 60000);
 let stopping = false;
@@ -78,9 +78,15 @@ async function refresh(initial = false) {
 const server = Bun.serve({
     port: ENV.PORT,
     maxRequestBodySize: 16384,
-    fetch: await createHandler({ read: (bypass) => repository.find(bypass), rank: topIds, summaries, state }),
+    fetch: await createHandler({
+        local: ENV.AI_PROVIDER === "local",
+        read: (bypass) => repository.find(bypass),
+        rank: topIds,
+        summaries,
+        state,
+    }),
 });
-log("server.started", { port: ENV.PORT });
+log("server.started", { port: ENV.PORT, ai: ENV.AI_PROVIDER, storage: ENV.STORAGE_PROVIDER });
 let active = refresh(true);
 const timer = setInterval(() => {
     if (state.refreshing || stopping) return;

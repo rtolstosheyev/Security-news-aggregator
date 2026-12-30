@@ -6,6 +6,10 @@
 
 [Editable delivery diagram](diagrams/delivery.drawio) · [CI workflow](../.github/workflows/ci.yml) · [Reusable deployment workflow](../.github/workflows/deploy.yml)
 
+## Provider selection
+
+Check the `ai` and `storage` fields of the `server.started` log. [Provider configuration](configuration.md#choose-an-ai-provider) covers local, Groq, Foundry and compatible servers. The hosted release examples below assume Upstash. To keep hosted deployments from silently switching to local processing when credentials are removed, set `AI_PROVIDER=groq` and `STORAGE_PROVIDER=upstash` explicitly when those are the intended services. SQLite needs a writable persistent directory across deploys.
+
 ## Render availability
 
 The hosted Render deployment is for testing only. The production label below identifies the release path and does not guarantee continuous availability.
@@ -75,7 +79,7 @@ curl -sS http://localhost:3000/health/ready
 curl -fsS http://localhost:3000/metrics
 ```
 
-- **Liveness** reports that Bun responds. **Readiness** reads Redis and requires at least one valid article. A cached feed may be ready while a refresh is failing.
+- **Liveness** reports that Bun responds. **Readiness** reads the active store and requires at least one valid article. A cached feed may be ready while a refresh is failing.
 - **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. The stored `lastPublishedAt` survives restarts. It is null until a publication timestamp is available.
 - **Logs** are JSON events. Check `feed.failed` for failing hosts, `ranking.failed` for fallback, and `refresh.completed` for duration, outcome and count. The outcomes `startup_cache`, `cached` and `no_candidates` retain the existing selection. The outcome `recent` indicates a cold start without AI ranking.
 - **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from Redis on the next launch.
@@ -107,7 +111,7 @@ The CI verification job runs [persistence tests](../tests/persistence.test.ts) a
 
 ## Existing summaries after the validation update
 
-Redis reads remove placeholder fields such as `none`, `identify` and `confirmed_losses`. A valid issue can remain visible without an action. Invalid issues and old summaries containing digits without the `summaryEvidenceChecked` flag are treated as missing. On startup or refresh the existing queue regenerates them under the normal quota controls. This can temporarily increase usage by one generation per affected article before retries.
+Storage reads remove placeholder fields such as `none`, `identify` and `confirmed_losses`. A valid issue can remain visible without an action. Invalid issues and old summaries containing digits without the `summaryEvidenceChecked` flag are treated as missing. On startup or refresh the existing queue regenerates them under the normal quota controls. This can temporarily increase usage by one generation per affected article before retries.
 
 Successful writes retain the flag across refreshes. Automatic retries begin after five minutes and double up to 24 hours, respecting any longer provider cooldown. The running process checks once per minute. Manual retries can bypass the backoff after cooldown. Check the failed count at `/metrics` and the provider cooldown before using **Retry Summaries**. Opening the feed or reading the digest does not start regeneration.
 
@@ -119,9 +123,9 @@ Check `GET /api/summaries` for the failed row’s `reason` and match its ID to t
 | --- | --- |
 | `source` | Check the publisher and `summary.download_failed`. A timeout, HTTP 408 or 5xx gets one retry. A usable RSS description can substitute for the page after the next feed refresh. |
 | `quota` | Check `aiRetryAfterSeconds` before retrying. |
-| `provider` | Check the Groq model and credentials. Transient errors can retry once. |
+| `provider` | Check the configured model or deployment name, endpoint and credentials. Transient errors can retry once. |
 | `validation` | The generated issue failed checks and no suitable publisher excerpt was available. Review the original link. |
-| `storage` | Check Redis write access, latency and quota. |
+| `storage` | Check SQLite directory permissions and disk space or Redis write access, latency and quota. |
 | `unknown` | Investigate the worker for an unexpected error. |
 
 A **Source** row is a cached publisher excerpt. Look for `summary.excerpt` in the logs. The `summary.rss` event identifies use of the feed description. An optional second model shares the retry budget with transient provider failures. The short 429 cooldown below is handled separately.
@@ -173,7 +177,7 @@ In another terminal run `curl -fsS http://localhost:3001/health`. The image cont
 | Render hook returns HTTP 400 | Check the environment-specific secret against the target service's full hook URL and review any image or ref parameters. Avoid printing the URL. |
 | Render accepts the hook but the rollout fails | Inspect Render logs for that deployment's start and finish window. Confirm the image digest, environment and first fatal exception. A single RSS parse warning can be recoverable. |
 | Retired model or unavailable ranking | Set `GROQ_MODEL` to a supported structured-output model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
-| No articles | Check the Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
+| No articles | Check the SQLite path or Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
 | Summaries are slow or failed | Inspect `/api/summaries`. One article runs at a time. Check `aiRetryAfterSeconds` for the shared provider cooldown after HTTP 429. Summary calls can wait for up to 90 seconds and retry once. For longer waits, use Retry Summaries after the cooldown. Check provider quotas, Chromium startup and publisher access, then retry failed rows. |
 | Shared test data changed unexpectedly | Check all processes using the same Upstash endpoint and key. Use separate local keys and avoid multiple writers. |
 
@@ -189,4 +193,4 @@ Open an editable source in [diagrams.net](https://app.diagrams.net/) using **Fil
 | Runtime | [architecture.drawio](diagrams/architecture.drawio) | [SVG](diagrams/architecture.svg) |
 | CI and deployment | [delivery.drawio](diagrams/delivery.drawio) | [SVG](diagrams/delivery.svg) |
 | Persistence | [persistence.drawio](diagrams/persistence.drawio) | [SVG](diagrams/persistence.svg) |
-| Groq recovery | [recovery.drawio](diagrams/recovery.drawio) | [SVG](diagrams/recovery.svg) |
+| Provider recovery | [recovery.drawio](diagrams/recovery.drawio) | [SVG](diagrams/recovery.svg) |

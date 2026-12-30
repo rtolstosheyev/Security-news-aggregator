@@ -101,10 +101,8 @@ web_modules/
 # dotenv environment variable files
 
 .env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+.env.*
+!.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
 
@@ -175,3 +173,7 @@ dist
 .DS_Store
 
 /src/resources/feed.min.css
+
+# Local SQLite feed and journal files
+*.sqlite
+*.sqlite-*

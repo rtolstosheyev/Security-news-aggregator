@@ -38,13 +38,13 @@
         <mxCell id="top" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="40" y="285" width="290" height="116" />
         </mxCell>
-        <mxCell id="top0" vertex="1" parent="top" value="AI Top 5" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="top0" vertex="1" parent="top" value="Top 5" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
         <mxCell id="top1" vertex="1" parent="top" value="Rank the full stored feed" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="top2" vertex="1" parent="top" value="Reuse a cached ranking" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="top2" vertex="1" parent="top" value="Topic matches or AI ranking" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
         <mxCell id="read" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">

@@ -14,6 +14,7 @@ const assets = new Map([
     ["/write-excel-file.min.js", "node_modules/write-excel-file/bundle/write-excel-file.min.js"],
 ]);
 interface Services {
+    local?: boolean;
     read: (bypass?: boolean) => Promise<News[]>;
     rank: (news: News[]) => Promise<string[]>;
     summaries: SummaryQueue;
@@ -46,8 +47,9 @@ function cooldown() {
     });
 }
 
-export async function createHandler({ read, rank, summaries, state }: Services) {
-    const [before, after] = (await Bun.file("src/resources/index.html").text()).split("<!--entry-->");
+export async function createHandler({ local = false, read, rank, summaries, state }: Services) {
+    const html = await Bun.file("src/resources/index.html").text();
+    const [before, after] = (local ? html.replace("AI Top 5", "Top 5") : html).split("<!--entry-->");
     const script = await browserScript();
     const topBudget = budget(30);
     const retryBudget = budget(5);

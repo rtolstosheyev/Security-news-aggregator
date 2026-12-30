@@ -1,5 +1,5 @@
 import { digest, type Publication } from "../dao/persistence";
-import { CONFIG, TOPICS_EXCLUDED, TOPICS_JOINED } from "../configs/configProvider";
+import { CONFIG, PROFILE, TOPICS_EXCLUDED, TOPICS_JOINED } from "../configs/configProvider";
 import { dateWindow } from "../configs/schema";
 import type { News } from "../dao/db";
 import { fetchRangeDateRSS } from "../services/feedService";
@@ -9,7 +9,15 @@ import { selectFeed } from "./selection";
 export function feedPlan() {
     const window = dateWindow(CONFIG.data_period);
     const { topics, exclude_topics, feeds, ai_model, max_articles } = CONFIG;
-    const fingerprint = digest([window, topics, exclude_topics, feeds, ai_model, max_articles, "feed-v2"]);
+    const fingerprint = digest([
+        window,
+        topics,
+        exclude_topics,
+        feeds,
+        ai_model,
+        max_articles,
+        `feed-v2${PROFILE}`,
+    ]);
     return { window, fingerprint };
 }
 export async function processor(

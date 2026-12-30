@@ -1,5 +1,7 @@
 # Prepare a briefing
 
+In local mode, **Top 5** ranks topic matches and **Source** shows a publisher excerpt. The AI controls and quota guidance below apply when a model provider is configured.
+
 [Home](../README.md) · [Configuration](configuration.md) · [Operations](operations.md)
 
 ![Latest articles in date order with keywords, source links and the summary column hidden](screenshots/latest-feed.png)

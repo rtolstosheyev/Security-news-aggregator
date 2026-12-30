@@ -12,7 +12,7 @@ After installing dependencies and setting the [environment](#environment), run t
 bun -e 'await import("./src/configs/configProvider.ts"); console.log("Configuration valid")'
 ```
 
-Correct any reported fields before restarting. This check covers the shape of the settings. Verify Redis access separately with `/health/ready` and check the first ranking in the logs to confirm Groq access.
+Correct any reported fields before restarting. This check covers the shape of the settings. Verify storage access separately with `/health/ready` and check the first ranking in the logs to confirm the selected provider works.
 
 ## Choose a review window
 
@@ -67,6 +67,54 @@ The [date helper](../src/configs/schema.ts) uses server-local calendar days. All
 
 Use [.env.example](../.env.example) locally. Configure the corresponding environment values separately on each Render service. Credentials belong in the service environment. The Docker build excludes local environment files.
 
+### Choose an AI provider
+
+Bun reads `.env` at startup. Choose one profile below and restart the process after editing. Set the same variables through the hosting platform for deployments. Missing settings for an explicitly selected provider fail startup. Errors identify the affected variables without printing their contents.
+
+| `AI_PROVIDER` | Required settings | Behavior |
+| --- | --- | --- |
+| `local` | None | Rank titles by literal topic matches, demote exclusion matches and break ties by recency. Show a relevant sentence from RSS or article text with a Source label. No model calls. |
+| `groq` | `GROQ_API_KEY` | Use Groq structured output with `AI_MODEL`, then `GROQ_MODEL`, then the YAML model as the order of preference. |
+| `openai-compatible` | `AI_BASE_URL`, `AI_MODEL` | Chat Completions with JSON Schema support. Set `AI_API_KEY` for bearer authentication or omit it for an unauthenticated local server. |
+| `foundry` | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | Azure OpenAI v1 Chat Completions with an API key and deployment name. |
+
+With no explicit choice, a nonblank `GROQ_API_KEY` selects Groq and a clean environment selects local processing. Specify the provider when using generic endpoint settings. Switching providers does not copy credentials between them. The app logs the active provider and storage names at startup.
+
+#### Microsoft Foundry
+
+Use the [Azure OpenAI v1 endpoint](https://learn.microsoft.com/en-us/azure/foundry/openai/api-version-lifecycle) and the **deployment name** from your resource. Choose a deployment that supports Chat Completions and structured outputs. This profile uses the `api-key` header. The adapter uses `max_completion_tokens` and keeps [unsupported schema bounds](https://learn.microsoft.com/en-us/azure/foundry/openai/how-to/structured-outputs) in local Zod validation. It does not acquire Microsoft Entra tokens or support legacy dated deployment URLs.
+
+```dotenv
+AI_PROVIDER=foundry
+AI_BASE_URL=https://your-resource.openai.azure.com/openai/v1
+AI_MODEL=your-deployment-name
+AI_API_KEY=replace-locally
+```
+
+#### Custom model server
+
+```dotenv
+AI_PROVIDER=openai-compatible
+AI_BASE_URL=http://127.0.0.1:11434/v1
+AI_MODEL=your-model-id
+AI_HEADERS_JSON='{"X-Team":"security"}'
+```
+
+Start the model server separately and use a model it already serves. The app appends `/chat/completions`. The base URL identifies an HTTP API, not a local weights file. Use HTTPS except on loopback. Inside a container, loopback points to that container. Credentials, query strings and fragments are rejected in the URL. Model requests to compatible endpoints reject redirects.
+
+Use `AI_HEADERS_JSON` for optional custom `X-*` string headers on compatible or Foundry requests. For example, a gateway might require `X-Project-ID`. Only explicitly configured headers are sent. Unrelated environment variables stay out of requests. Keep header values private. Set `AI_SUMMARY_FALLBACK_MODEL` to an optional second model or deployment on the **same endpoint** for a rejected summary. A rate limit does not switch providers. See [offline and live evaluations](evaluations.md).
+
+### Choose storage
+
+| `STORAGE_PROVIDER` | Configuration | When to use it |
+| --- | --- | --- |
+| `sqlite` | `SQLITE_PATH=./news.sqlite` by default | One app with a writable persistent directory. Use a separate file per environment. |
+| `upstash` | REST URL, token and environment key below | Existing Render deployments and hosts without durable local disks. |
+
+With no explicit choice, either Upstash REST credential selects Upstash and both credentials are then required. Otherwise the app opens SQLite with Bun's built-in driver. The Redis key alone does not select Upstash. SQLite uses transactions and WAL mode. Mount the directory containing the database and its journal files on a durable volume. Stop the app before copying the database or use SQLite's backup tools. Switching storage starts with the selected store's own data. There is no automatic cross-store migration. Switch back to the original settings to read the old feed.
+
+### Other settings
+
 | Name | Purpose |
 | --- | --- |
 | `GROQ_API_KEY` | Authorizes ranking and summaries. |
@@ -74,6 +122,7 @@ Use [.env.example](../.env.example) locally. Configure the corresponding environ
 | `GROQ_MODEL` | Overrides `ai_model` when nonblank. Choose a model available to the account that supports structured responses. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | HTTPS endpoint and token with permission for hash and string reads and writes, MGET, DEL, EVAL, RENAME, EXPIRE and PERSIST. |
 | `UPSTASH_REDIS_REST_KEY` | Defaults to `news-prd`. The former production value `news` resolves to `news-prd`. Use `news-local` locally and `news-test` for the shared test service. Reserve the entire corresponding `:v2:` prefix. |
+| `AI_TIMEOUT_MS` | Ranking and summary generation timeout per call in milliseconds. Defaults to 45000. Use 1000–300000 for slower local models. |
 | `USE_CACHED_FEED` | Defaults to `1`. Reuse a complete, fresh selection for the current review window and preferences. Set to `0` to force collection on startup. Ranking and summary caches remain active. |
 | `CHROMIUM_CHANNEL` | Optional installed browser channel such as `chrome`. Leave unset in the Playwright image. |
 | `PORT` | Bun HTTP port. Local examples use 3000. The Docker health check targets port 3000. |

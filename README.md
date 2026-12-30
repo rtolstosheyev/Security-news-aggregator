@@ -21,10 +21,10 @@
 ## What it does
 
 - **Curate your feed.** Choose RSS sources, topics, exclusions and a date range in [config.yaml](config.yaml). The app deduplicates stories by URL and ranks headlines against your interests.
-- **Triage stories.** Browse the newest articles or use **AI Top 5** to rank the full selection, even when the visible list is filtered.
-- **Check the evidence.** Background summaries highlight the issue, impact and recommended action when the source supports them. Open the original article to verify a claim before acting.
+- **Triage stories.** Browse the newest articles or use **Top 5** (**AI Top 5** with a model) to rank the full selection, even when the visible list is filtered.
+- **Check the evidence.** Local mode shows a relevant source sentence. Model-generated summaries highlight the issue, impact and recommended action when the source supports them. Open the original article to verify a claim before acting.
 - **Share a briefing.** Export the visible rows to Excel in the order shown, including keywords, available summaries and source links.
-- **Resume after a restart.** Redis keeps the current feed, saved summaries and retry state. You can still browse and export cached results during a Groq cooldown.
+- **Resume after a restart.** The configured store keeps the current feed, saved summaries and retry state. You can still browse and export cached results during a provider cooldown.
 
 <details>
 <summary>Preview the full feed and mobile dark mode</summary>
@@ -37,7 +37,7 @@
 
 ## Quick start
 
-You'll need [Bun 1.5.0](https://bun.sh/), a [Groq API key](https://console.groq.com/keys) and a writable [Upstash Redis](https://console.upstash.com/) database with REST credentials.
+You can run the app with [Bun 1.5.0](https://bun.sh/) and Chromium. A fresh checkout uses SQLite, local topic matching and source excerpts. It needs internet access to fetch RSS feeds and article pages. No model account or hosted database is required.
 
 ### 1. Install the app
 
@@ -48,18 +48,22 @@ bun install --frozen-lockfile
 cp -n .env.example .env
 ```
 
-### 2. Configure credentials
+### 2. Choose how to process and store stories
 
-Fill in the three blank values in `.env`. Keep the local Redis key separate because startup can publish a feed immediately.
+For a first run, leave the example unchanged. To force local processing even when cloud credentials are present, set these values in `.env`.
 
 ```dotenv
-GROQ_API_KEY=
-UPSTASH_REDIS_REST_URL=
-UPSTASH_REDIS_REST_TOKEN=
-UPSTASH_REDIS_REST_KEY=news-local
+AI_PROVIDER=local
+STORAGE_PROVIDER=sqlite
+SQLITE_PATH=./news.sqlite
 ```
 
-The test service uses `news-test`. Production defaults to `news-prd`. See [Redis migration and rollback](docs/operations.md#redis-migration-and-rollback) before upgrading an existing deployment.
+| Choose independently | Options |
+| --- | --- |
+| Ranking and summaries | Local topic matching and publisher excerpts, Groq, Microsoft Foundry, or a local or hosted OpenAI-compatible model |
+| Persistence | SQLite on a writable disk or Upstash Redis over REST |
+
+[Configure a model deployment, API key and custom headers](docs/configuration.md#choose-an-ai-provider). Existing Groq and Upstash credentials still select those providers automatically. Keep the SQLite file on persistent storage if the feed must survive container replacement.
 
 ### 3. Start the server
 
@@ -69,7 +73,7 @@ bunx playwright install --only-shell chromium
 bun run src/app.ts
 ```
 
-Open [localhost:3000](http://localhost:3000/). The server starts while the first feed is being collected. [Readiness](http://localhost:3000/health/ready) returns HTTP 200 once Redis can serve articles.
+Open [localhost:3000](http://localhost:3000/). The server starts while the first feed is being collected. [Readiness](http://localhost:3000/health/ready) returns HTTP 200 once the configured store can serve articles.
 
 Chromium extracts text from downloaded articles with page scripts disabled. If Chrome is already installed, skip the browser installation and start with `CHROMIUM_CHANNEL=chrome bun run src/app.ts`. On Linux, add `--with-deps` to the Playwright install command if needed.
 
@@ -82,7 +86,7 @@ data_period: today
 max_articles: 5
 ```
 
-Ranking and new summaries share your Groq quota. Filtering, reading saved summaries and exporting to Excel use no AI requests. See [quota and retry behavior](docs/operations.md#groq-daily-quota).
+When a model is enabled, ranking and new summaries share its quota. Filtering, reading saved summaries and exporting to Excel use no AI requests. See [quota and retry behavior](docs/operations.md#groq-daily-quota).
 
 ## Documentation
 
@@ -90,7 +94,7 @@ Ranking and new summaries share your Groq quota. Filtering, reading saved summar
 | --- | --- |
 | [User guide](docs/usage.md) | Filters, summary labels, keyboard navigation and exports |
 | [Configuration](docs/configuration.md) | Feed sources, date windows, models and email notifications |
-| [Architecture and API](docs/architecture.md) | Article processing, Redis storage, HTTP endpoints and trust boundaries |
+| [Architecture and API](docs/architecture.md) | Article processing, SQLite and Redis, HTTP endpoints and trust boundaries |
 | [Operations](docs/operations.md) | Docker, GitHub Actions, Render deployments and troubleshooting |
 | [AI evaluations](docs/evaluations.md) | Offline regression tests and optional live model comparisons |
 | [Roadmap](docs/roadmap.md) | Proposed improvements and how to verify them |

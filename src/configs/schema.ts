@@ -35,12 +35,53 @@ export const yamlSchema = z.strictObject({
         .default({ enabled: false, subscribers: [], cron: "* * * * *" }),
 });
 
+const endpoint = z.url({ protocol: /^https?$/ }).refine((value) => {
+    if (!URL.canParse(value)) return false;
+    const url = new URL(value);
+    return (
+        !url.username &&
+        !url.password &&
+        !url.search &&
+        !url.hash &&
+        (url.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+    );
+});
+const headers = z
+    .string()
+    .transform((value, ctx) => {
+        try {
+            return JSON.parse(value) as unknown;
+        } catch {
+            ctx.addIssue({ code: "custom", message: "Invalid JSON" });
+            return z.NEVER;
+        }
+    })
+    .pipe(z.record(z.string().regex(/^x-[a-z0-9-]+$/i), z.string().regex(/^[ -~]+$/)));
+
 export function validateEnvironment(env: NodeJS.ProcessEnv, mail: boolean) {
+    const values = Object.fromEntries(Object.entries(env).filter(([, value]) => value?.trim()));
     const result = z
         .object({
-            GROQ_API_KEY: text,
-            UPSTASH_REDIS_REST_TOKEN: text,
-            UPSTASH_REDIS_REST_URL: z.url({ protocol: /^https$/ }),
+            AI_PROVIDER: z
+                .enum(["groq", "openai-compatible", "foundry", "local"])
+                .default(values.GROQ_API_KEY ? "groq" : "local"),
+            AI_MODEL: text.optional(),
+            AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300000).default(45000),
+            AI_BASE_URL: endpoint.optional(),
+            AI_API_KEY: text.optional(),
+            AI_HEADERS_JSON: headers.default({}),
+            AI_SUMMARY_FALLBACK_MODEL: text.optional(),
+            GROQ_API_KEY: text.optional(),
+            GROQ_MODEL: text.optional(),
+            GROQ_SUMMARY_FALLBACK_MODEL: text.optional(),
+            STORAGE_PROVIDER: z
+                .enum(["upstash", "sqlite"])
+                .default(
+                    values.UPSTASH_REDIS_REST_URL || values.UPSTASH_REDIS_REST_TOKEN ? "upstash" : "sqlite",
+                ),
+            SQLITE_PATH: text.default("./news.sqlite"),
+            UPSTASH_REDIS_REST_TOKEN: text.optional(),
+            UPSTASH_REDIS_REST_URL: z.url({ protocol: /^https$/ }).optional(),
             UPSTASH_REDIS_REST_KEY: text
                 .default("news-prd")
                 .transform((key) => (key === "news" ? "news-prd" : key)),
@@ -48,9 +89,36 @@ export function validateEnvironment(env: NodeJS.ProcessEnv, mail: boolean) {
             PORT: z.coerce.number().int().min(1).max(65535).default(3000),
             ...(mail ? { MAIL_USERNAME: z.email(), MAIL_PASSWORD: text, MAIL_HOST: text } : {}),
         })
-        .safeParse(env);
+        .superRefine((v, ctx) => {
+            function invalid(key: string) {
+                ctx.addIssue({ code: "custom", path: [key], message: "Check provider settings" });
+            }
+            if (v.STORAGE_PROVIDER === "upstash") {
+                if (!v.UPSTASH_REDIS_REST_URL) invalid("UPSTASH_REDIS_REST_URL");
+                if (!v.UPSTASH_REDIS_REST_TOKEN) invalid("UPSTASH_REDIS_REST_TOKEN");
+            }
+            if (v.AI_PROVIDER === "groq" && !v.GROQ_API_KEY) invalid("GROQ_API_KEY");
+            if (v.AI_PROVIDER === "foundry" || v.AI_PROVIDER === "openai-compatible") {
+                if (!v.AI_MODEL) invalid("AI_MODEL");
+                if (!v.AI_BASE_URL) invalid("AI_BASE_URL");
+                if (v.AI_PROVIDER === "foundry") {
+                    if (!v.AI_API_KEY) invalid("AI_API_KEY");
+                    if (
+                        v.AI_BASE_URL &&
+                        (!v.AI_BASE_URL.startsWith("https://") || !/\/openai\/v1\/?$/.test(v.AI_BASE_URL))
+                    )
+                        invalid("AI_BASE_URL");
+                }
+            } else if (
+                !values.AI_PROVIDER &&
+                (v.AI_BASE_URL || v.AI_API_KEY || v.AI_MODEL || values.AI_HEADERS_JSON)
+            ) {
+                invalid("AI_PROVIDER");
+            }
+        })
+        .safeParse(values);
     if (!result.success) {
-        const fields = result.error.issues.map((issue) => issue.path.join("."));
+        const fields = [...new Set(result.error.issues.map((issue) => issue.path[0]))];
         throw new Error(`Missing or invalid environment settings: ${fields.join(", ")}`);
     }
     return result.data;
@@ -73,3 +141,5 @@ export function dateWindow(period: Period, now = new Date()) {
     end.setDate(start.getDate() + (period === "today" ? 1 : 7));
     return { start, end };
 }
+
+export type Environment = ReturnType<typeof validateEnvironment>;
