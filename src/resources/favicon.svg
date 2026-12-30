@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Security News</title>
+  <linearGradient id="blue" x2="0" y2="1">
+    <stop stop-color="#298aff"/>
+    <stop offset="1" stop-color="#1044bf"/>
+  </linearGradient>
+  <path fill="url(#blue)" d="M16 0 30 5v9c0 8-5 14-14 18C7 28 2 22 2 14V5Z"/>
+  <path fill="#062c89" opacity=".3" d="M16 0 30 5v9c0 8-5 14-14 18Z"/>
+  <path fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M6 16h5l3-7 4 13 3-7h5"/>
+</svg>

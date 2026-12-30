@@ -131,3 +131,24 @@ test("real handler responses match the published schemas", async () => {
     }
     expect(api.paths["/api/summaries"].post.responses[409]).toBeDefined();
 });
+
+test("the feed links to a blue shield SVG and a multi-size favicon fallback", async () => {
+    const { request } = await fixture();
+    const html = await (await request("/")).text();
+    for (const [path, type] of [
+        ["/favicon.svg", "image/svg+xml"],
+        ["/favicon.ico", "image/x-icon"],
+    ] as const) {
+        expect(html).toContain(`rel="icon" href="${path}"`);
+        const response = await request(path);
+        expect(response.status).toBe(200);
+        expect(response.headers.get("Content-Type")).toContain(type);
+        if (path === "/favicon.svg") {
+            expect(await response.text()).toContain("<svg");
+        } else {
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            expect([...bytes.slice(0, 6)]).toEqual([0, 0, 1, 0, 3, 0]);
+            expect([bytes[6], bytes[22], bytes[38]]).toEqual([16, 32, 48]);
+        }
+    }
+});

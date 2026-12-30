@@ -7,6 +7,8 @@ import { counters, log } from "./telemetry";
 import type { SummaryQueue } from "./workers/summaryMaker";
 
 const assets = new Map([
+    ["/favicon.ico", "src/resources/favicon.ico"],
+    ["/favicon.svg", "src/resources/favicon.svg"],
     ["/feed.css", "src/resources/feed.min.css"],
     ["/theme.js", "src/resources/theme.js"],
     ["/write-excel-file.min.js", "node_modules/write-excel-file/bundle/write-excel-file.min.js"],
