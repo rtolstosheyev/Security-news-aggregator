@@ -8,7 +8,7 @@
 
 ## Provider selection
 
-Check the `ai` and `storage` fields of the `server.started` log. [Provider configuration](configuration.md#choose-an-ai-provider) covers local, Groq, Foundry and compatible servers. The hosted release examples below assume a [native Redis connection](configuration.md#redis-connection). To keep hosted deployments from silently switching to local processing when credentials are removed, set `AI_PROVIDER=groq` and `STORAGE_PROVIDER=redis` explicitly when those are the intended services. SQLite needs a writable persistent directory across deploys.
+Check the `ai` and `storage` fields of the `server.started` log. [Provider configuration](configuration.md#choose-an-ai-provider) lists native SDKs, gateway profiles, custom servers and local mode. The hosted release examples below assume a [native Redis connection](configuration.md#redis-connection). To keep hosted deployments from silently switching to local processing when credentials are removed, set `AI_PROVIDER=groq` and `STORAGE_PROVIDER=redis` explicitly when those are the intended services. SQLite needs a writable persistent directory across deploys.
 
 ## Render availability
 
@@ -121,7 +121,7 @@ Check `GET /api/summaries` for the failed row’s `reason` and match its ID to t
 | --- | --- |
 | `source` | Check the publisher and `summary.download_failed`. A timeout, HTTP 408 or 5xx gets one retry. A usable RSS description can substitute for the page after the next feed refresh. |
 | `quota` | Check `aiRetryAfterSeconds` before retrying. |
-| `provider` | Check the configured model or deployment name, endpoint and credentials. Transient errors can retry once. |
+| `provider` | Check the configured model or deployment name, endpoint, credentials and region. Try `AI_OUTPUT_MODE=text` for models that reject structured output. Transient errors can retry once. |
 | `validation` | The generated issue failed checks and no suitable publisher excerpt was available. Review the original link. |
 | `storage` | Check SQLite directory permissions and disk space or Redis write access, latency and quota. |
 | `unknown` | Investigate the worker for an unexpected error. |

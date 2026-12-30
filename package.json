@@ -24,8 +24,17 @@
     "coverage": "bun run styles && bun test --coverage tests"
   },
   "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.173",
+    "@ai-sdk/anthropic": "^4.0.129",
+    "@ai-sdk/cohere": "^4.0.104",
+    "@ai-sdk/deepseek": "^3.0.105",
+    "@ai-sdk/google": "^4.0.150",
+    "@ai-sdk/google-vertex": "^5.0.174",
     "@ai-sdk/groq": "^4.0.102",
+    "@ai-sdk/mistral": "^4.0.107",
+    "@ai-sdk/openai": "^4.0.145",
     "@ai-sdk/openai-compatible": "^3.0.112",
+    "@ai-sdk/xai": "^5.0.70",
     "@rowanmanning/feed-parser": "^2.1.5",
     "ai": "^7.1.21",
     "croner": "^11.2.1",

@@ -49,7 +49,7 @@ test("credentials are optional, partial configurations fail closed and Redis is 
         );
     }
     expect(() => validateEnvironment({ AI_PROVIDER: "foundry" }, false)).toThrow(/AI_MODEL/);
-    expect(() => validateEnvironment({ AI_PROVIDER: "groq" }, false)).toThrow(/GROQ_API_KEY/);
+    expect(() => validateEnvironment({ AI_PROVIDER: "groq" }, false)).toThrow(/AI_API_KEY/);
     expect(() => validateEnvironment({ AI_BASE_URL: "https://example.org" }, false)).toThrow(/AI_PROVIDER/);
     for (const url of [
         "https://secret@host.test",

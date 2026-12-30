@@ -71,14 +71,46 @@ Use [.env.example](../.env.example) locally. Configure the corresponding environ
 
 Bun reads `.env` at startup. Choose one profile below and restart the process after editing. Set the same variables through the hosting platform for deployments. Missing settings for an explicitly selected provider fail startup. Errors identify the affected variables without printing their contents.
 
-| `AI_PROVIDER` | Required settings | Behavior |
-| --- | --- | --- |
-| `local` | None | Rank titles by literal topic matches, demote exclusion matches and break ties by recency. Show a relevant sentence from RSS or article text with a Source label. No model calls. |
-| `groq` | `GROQ_API_KEY` | Use Groq structured output with `AI_MODEL`, then `GROQ_MODEL`, then the YAML model as the order of preference. |
-| `openai-compatible` | `AI_BASE_URL`, `AI_MODEL` | Chat Completions with JSON Schema support. Set `AI_API_KEY` for bearer authentication or omit it for an unauthenticated local server. |
-| `foundry` | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` | Azure OpenAI v1 Chat Completions with an API key and deployment name. |
+Most integrations use the same three variables. Replace the example model and key with values for **one** provider. Clear the previous provider's API key, base URL and custom headers when switching.
 
-With no explicit choice, a nonblank `GROQ_API_KEY` selects Groq and a clean environment selects local processing. Specify the provider when using generic endpoint settings. Switching providers does not copy credentials between them. The app logs the active provider and storage names at startup.
+```dotenv
+AI_PROVIDER=anthropic
+AI_MODEL=your-model-id
+AI_API_KEY=replace-locally
+```
+
+| `AI_PROVIDER` | Service or protocol | Settings in addition to the provider name |
+| --- | --- | --- |
+| `openai` | OpenAI Responses | `AI_MODEL`, `AI_API_KEY` |
+| `anthropic` | Anthropic Claude Messages | `AI_MODEL`, `AI_API_KEY` |
+| `google` | Gemini Developer API | `AI_MODEL`, `AI_API_KEY` |
+| `vertex` | Google Vertex AI | `AI_MODEL` plus an Express Mode `AI_API_KEY`, or `GOOGLE_VERTEX_PROJECT` and `GOOGLE_VERTEX_LOCATION` with Application Default Credentials |
+| `bedrock` | Amazon Bedrock | `AI_MODEL`, `AWS_REGION` and either `AI_API_KEY` or AWS signing credentials |
+| `cohere` | Cohere Chat | `AI_MODEL`, `AI_API_KEY` |
+| `mistral` | Mistral | `AI_MODEL`, `AI_API_KEY` |
+| `deepseek` | DeepSeek | `AI_MODEL`, `AI_API_KEY`. Defaults to text mode. |
+| `xai` | xAI Responses | `AI_MODEL`, `AI_API_KEY` |
+| `groq` | Groq | `AI_API_KEY` or `GROQ_API_KEY`. Model precedence is `AI_MODEL`, `GROQ_MODEL`, then YAML `ai_model`. |
+| `gateway` | Vercel AI Gateway | `AI_MODEL=provider/model` and a gateway `AI_API_KEY` |
+| `foundry` | Microsoft Foundry, Azure OpenAI v1 | `AI_BASE_URL`, `AI_MODEL` as the deployment name and `AI_API_KEY` |
+| `openai-compatible` | Chat Completions servers and gateways | `AI_BASE_URL`, `AI_MODEL` and optional bearer `AI_API_KEY` |
+| `local` | Built-in topic matching and source excerpts | No credentials or model server. Titles are scored by literal topic matches, exclusions are demoted and ties use recency. |
+
+With no explicit choice, a nonblank `GROQ_API_KEY` selects Groq and a clean environment selects local processing. Always specify the provider for generic AI settings. The app logs the active provider and storage names at startup.
+
+#### Model capabilities and routing
+
+- Use `AI_OUTPUT_MODE=schema` for structured output. This is the default except for DeepSeek. The SDK translates the response contract into the provider's native request format.
+- If the model rejects structured output but can follow JSON instructions, use `AI_OUTPUT_MODE=text`. The app adds the schema to the instructions and accepts plain or fenced JSON. Both modes validate IDs, field lengths and evidence locally. Plain prose cannot be used as a ranking.
+- A custom `AI_BASE_URL` overrides the SDK endpoint. Use the root expected by that adapter. Set it only for a trusted service because the model key, custom headers and article text travel to that endpoint. Leave it unset for native defaults.
+- For an unlisted service, use its Chat Completions endpoint with `openai-compatible`, its provider/model ID through a configured gateway, or implement its protocol in the [adapter factory](../src/services/provider.ts). A proprietary API without a compatible protocol needs an adapter.
+- The same provider handles feed ranking, Top 5, summary generation, optional summary fallback and live evaluation. Changing provider, model, base URL or output mode invalidates cached model results. Review quota before switching.
+
+#### Cloud credentials
+
+For Bedrock signing, set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, plus `AWS_SESSION_TOKEN` for temporary credentials. Leave `AI_API_KEY` unset for this option. Use a model or inference profile available in the selected region.
+
+For Vertex AI with Google credentials, leave `AI_API_KEY` unset and supply the project and location. The Google SDK resolves Application Default Credentials. If using a credential file, set `GOOGLE_APPLICATION_CREDENTIALS` to its path outside the repository. Never copy credential files into the container image.
 
 #### Microsoft Foundry
 
@@ -100,9 +132,9 @@ AI_MODEL=your-model-id
 AI_HEADERS_JSON='{"X-Team":"security"}'
 ```
 
-Start the model server separately and use a model it already serves. The app appends `/chat/completions`. The base URL identifies an HTTP API, not a local weights file. Use HTTPS except on loopback. Inside a container, loopback points to that container. Credentials, query strings and fragments are rejected in the URL. Model requests to compatible endpoints reject redirects.
+The example uses the [Ollama compatibility endpoint](https://docs.ollama.com/api/openai-compatibility). Start the model server separately and use a model it already serves. The app appends `/chat/completions`. The base URL identifies an HTTP API, not a local weights file. Use HTTPS except on loopback. Inside a container, loopback points to that container. Credentials, query strings and fragments are rejected in the URL. Model requests to compatible endpoints reject redirects.
 
-Use `AI_HEADERS_JSON` for optional custom `X-*` string headers on compatible or Foundry requests. For example, a gateway might require `X-Project-ID`. Only explicitly configured headers are sent. Unrelated environment variables stay out of requests. Keep header values private. Set `AI_SUMMARY_FALLBACK_MODEL` to an optional second model or deployment on the **same endpoint** for a rejected summary. A rate limit does not switch providers. See [offline and live evaluations](evaluations.md).
+Use `AI_HEADERS_JSON` for optional custom `X-*` string headers on model requests. For example, a gateway might require `X-Project-ID`. Only explicitly configured headers are sent. Unrelated environment variables stay out of requests. Keep header values private. Set `AI_SUMMARY_FALLBACK_MODEL` to an optional second model or deployment on the **same endpoint** for a rejected summary. A rate limit does not switch providers. See [offline and live evaluations](evaluations.md).
 
 ### Choose storage
 

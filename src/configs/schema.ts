@@ -63,9 +63,33 @@ export function validateEnvironment(env: NodeJS.ProcessEnv, mail: boolean) {
     const result = z
         .object({
             AI_PROVIDER: z
-                .enum(["groq", "openai-compatible", "foundry", "local"])
+                .enum([
+                    "local",
+                    "openai",
+                    "anthropic",
+                    "google",
+                    "vertex",
+                    "bedrock",
+                    "cohere",
+                    "deepseek",
+                    "xai",
+                    "mistral",
+                    "gateway",
+                    "groq",
+                    "openai-compatible",
+                    "foundry",
+                ])
                 .default(values.GROQ_API_KEY ? "groq" : "local"),
             AI_MODEL: text.optional(),
+            AI_OUTPUT_MODE: z
+                .enum(["schema", "text"])
+                .default(values.AI_PROVIDER === "deepseek" ? "text" : "schema"),
+            AWS_REGION: text.optional(),
+            AWS_ACCESS_KEY_ID: text.optional(),
+            AWS_SECRET_ACCESS_KEY: text.optional(),
+            AWS_SESSION_TOKEN: text.optional(),
+            GOOGLE_VERTEX_PROJECT: text.optional(),
+            GOOGLE_VERTEX_LOCATION: text.optional(),
             AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300000).default(45000),
             AI_BASE_URL: endpoint.optional(),
             AI_API_KEY: text.optional(),
@@ -100,24 +124,41 @@ export function validateEnvironment(env: NodeJS.ProcessEnv, mail: boolean) {
                 ctx.addIssue({ code: "custom", path: [key], message: "Check provider settings" });
             }
             if (v.STORAGE_PROVIDER === "redis" && !v.REDIS_URL) invalid("REDIS_URL");
-            if (v.AI_PROVIDER === "groq" && !v.GROQ_API_KEY) invalid("GROQ_API_KEY");
-            if (v.AI_PROVIDER === "foundry" || v.AI_PROVIDER === "openai-compatible") {
-                if (!v.AI_MODEL) invalid("AI_MODEL");
-                if (!v.AI_BASE_URL) invalid("AI_BASE_URL");
-                if (v.AI_PROVIDER === "foundry") {
-                    if (!v.AI_API_KEY) invalid("AI_API_KEY");
-                    if (
-                        v.AI_BASE_URL &&
-                        (!v.AI_BASE_URL.startsWith("https://") || !/\/openai\/v1\/?$/.test(v.AI_BASE_URL))
-                    )
-                        invalid("AI_BASE_URL");
-                }
-            } else if (
+            const provider = v.AI_PROVIDER;
+            if (
                 !values.AI_PROVIDER &&
                 (v.AI_BASE_URL || v.AI_API_KEY || v.AI_MODEL || values.AI_HEADERS_JSON)
-            ) {
+            )
                 invalid("AI_PROVIDER");
+            if (provider === "local") return;
+            if (provider === "groq") {
+                if (!v.AI_API_KEY && !v.GROQ_API_KEY) invalid("AI_API_KEY");
+                return;
             }
+            if (!v.AI_MODEL) invalid("AI_MODEL");
+            if (provider === "openai-compatible" || provider === "foundry") {
+                if (!v.AI_BASE_URL) invalid("AI_BASE_URL");
+                if (provider === "openai-compatible") return;
+                if (
+                    v.AI_BASE_URL &&
+                    (!v.AI_BASE_URL.startsWith("https://") || !/\/openai\/v1\/?$/.test(v.AI_BASE_URL))
+                )
+                    invalid("AI_BASE_URL");
+            }
+            if (provider === "bedrock") {
+                if (!v.AWS_REGION) invalid("AWS_REGION");
+                if (!v.AI_API_KEY) {
+                    if (!v.AWS_ACCESS_KEY_ID) invalid("AWS_ACCESS_KEY_ID");
+                    if (!v.AWS_SECRET_ACCESS_KEY) invalid("AWS_SECRET_ACCESS_KEY");
+                }
+                return;
+            }
+            if (provider === "vertex" && !v.AI_API_KEY) {
+                if (!v.GOOGLE_VERTEX_PROJECT) invalid("GOOGLE_VERTEX_PROJECT");
+                if (!v.GOOGLE_VERTEX_LOCATION) invalid("GOOGLE_VERTEX_LOCATION");
+                return;
+            }
+            if (!v.AI_API_KEY) invalid("AI_API_KEY");
         })
         .safeParse(values);
     if (!result.success) {

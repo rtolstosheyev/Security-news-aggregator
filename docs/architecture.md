@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Configuration](configuration.md) · [Operations](operations.md)
 
-The [provider factory](../src/services/provider.ts) selects Groq, Microsoft Foundry or an OpenAI-compatible server for model-backed operation. Local mode uses deterministic topic matching and publisher excerpts. The [storage interface](../src/dao/storage.ts) separates feed and worker operations from the [SQLite](../src/dao/sqlite.ts) and [Redis](../src/dao/redis.ts) implementations. Both paths use the same article identity, publication revisions and summary validation. See [provider settings](configuration.md#choose-an-ai-provider).
+The [provider factory](../src/services/provider.ts) selects a native SDK, gateway or OpenAI-compatible endpoint for model-backed operation. Schema mode uses provider-specific structured output. Text mode supplies JSON instructions. Both modes feed the same Zod validators. Local mode uses deterministic topic matching and publisher excerpts. The [storage interface](../src/dao/storage.ts) separates feed and worker operations from the [SQLite](../src/dao/sqlite.ts) and [Redis](../src/dao/redis.ts) implementations. Both paths use the same article identity, publication revisions and summary validation. See [provider settings](configuration.md#choose-an-ai-provider).
 
 The system answers two different questions. **What should we read this week?** A scheduled refresh selects articles using titles and team interests. **What does each article report?** A separate queue reads the selected pages and writes short summaries. Readers can use the feed while summaries are still running.
 
