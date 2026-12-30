@@ -35,6 +35,6 @@ export function rank(
 
 export async function summarize(article: News) {
     const summary = await summarizeArticle(article);
-    if (summary) await repository.saveNews([{ ...article, summary }]);
+    if (summary) await repository.saveNews([{ ...article, summary, summaryEvidenceChecked: true }]);
     return summary;
 }

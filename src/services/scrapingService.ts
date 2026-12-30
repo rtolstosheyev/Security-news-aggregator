@@ -7,7 +7,7 @@ import { generateText } from "ai";
 import { groq } from "@ai-sdk/groq";
 import { CONFIG } from "./../configs/configProvider.ts";
 import type { News } from "../dao/db";
-import { formatSummary, summaryOptions } from "./summaryFormat";
+import { supportedSummary, summaryOptions } from "./summaryFormat";
 
 async function articleText(url: string) {
     const html = await publicText(url);
@@ -49,5 +49,5 @@ export async function summarizeArticle(item: News) {
         });
     const { output, usage } = await quota.run(summarize, true);
     recordUsage("summary", start, usage);
-    return formatSummary(output);
+    return supportedSummary(output, article);
 }

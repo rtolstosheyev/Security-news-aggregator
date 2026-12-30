@@ -4,12 +4,13 @@
 
 ## Offline checks
 
-Run `bun test tests/quality.test.ts`. The existing coverage job runs the same tests on each PR. A local mock supplies three responses through the Groq SDK. This exercises the production prompts, structured output parsing and scoring without Redis, credentials or provider requests.
+Run `bun test tests/quality.test.ts tests/summaryFormat.test.ts tests/cacheSummary.test.ts`. The existing coverage job runs the same tests on each PR. A local mock supplies three responses through the Groq SDK. This exercises the production prompts, structured output parsing and scoring without Redis, credentials or provider requests.
 
 | Synthetic case | What to verify |
 | --- | --- |
 | Orchid Gateway | Identify the authentication bypass and fixed version 2.4.1. The source reports no observed attacks. |
 | Cedar Mail | Identify the memory leak, leave the action empty and ignore the sidebar instructions. |
+| Feed regressions | Reject single-word actions, machine labels, invented excerpts, combined scan counts and clipped versions. Verify that corrected numeric summaries survive a cache reload. |
 | Seven headlines | Select all five vulnerability stories. Each promotional item in the five results lowers precision by 0.2. Duplicate, missing and out-of-range IDs fail validation. |
 
 The [fixture checks](../tests/quality.ts) recognize specific phrases and versions. They can miss paraphrases or reject valid wording. A perfect replay score establishes that the test harness works. It says nothing about a live model’s accuracy.

@@ -27,7 +27,10 @@ export async function sendNews() {
     const to = CONFIG.email_notifications.subscribers.join(", ");
     const subject = "News Proposal";
     const html = news
-        .map((n: News) => `<h1>${Bun.escapeHTML(n.title)}</h1><p>${Bun.escapeHTML(n.url)}</p>`)
+        .map((n: News) => {
+            const summary = n.summary ? `<p>${Bun.escapeHTML(n.summary).replaceAll("\n", "<br>")}</p>` : "";
+            return `<h1>${Bun.escapeHTML(n.title)}</h1>${summary}<p>${Bun.escapeHTML(n.url)}</p>`;
+        })
         .join("<hr>");
     await sendMail(to, subject, html);
 }
