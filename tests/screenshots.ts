@@ -4,22 +4,22 @@ import { SummaryQueue } from "../src/workers/summaryMaker";
 import { newsFactory } from "../src/dao/db";
 const items: [string, string, string, string, string?, string?][] = [
     [
-        "Orchid Gateway update fixes an authentication bypass",
+        "Orchid VPN fixes a sign-in bypass",
         "advisories",
         "Authentication,Patch",
-        "Orchid Gateway accepts invalid session tokens.",
-        "Attackers could access restricted pages.",
-        "Upgrade to 2.4.1.",
+        "Orchid VPN accepts expired session tokens.",
+        "Stolen tokens could still grant network access.",
+        "Update Orchid VPN to version 2.4.1.",
     ],
     [
-        "Cedar Mail reports memory leak in attachment scanner",
+        "Cedar Mail warns of delays caused by large attachments",
         "research",
         "Email,Availability",
         "Large attachments exhaust scanner memory.",
         "Mail delivery may slow during heavy traffic.",
     ],
     [
-        "Birch releases security update for its desktop client",
+        "Birch Desktop fixes unsafe plugin loading",
         "updates",
         "Endpoint,Permissions",
         "Birch Desktop loads plugins from a writable folder.",
@@ -50,7 +50,7 @@ const news = items.map(([title, host, words, issue, impact, action], i) =>
         title,
         url: `https://${host}.example.org/${i}`,
         keywords: words.split(","),
-        published: new Date(Date.UTC(2026, 11, 22 - i, 12)),
+        published: new Date(Date.UTC(2026, 11, 27 - i, 12)),
         summary: [`• Issue — ${issue}`, impact && `• Impact — ${impact}`, action && `• Action — ${action}`]
             .filter(Boolean)
             .join("\n"),
@@ -69,7 +69,11 @@ const browser = await chromium.launch({
     ...(process.env.CHROMIUM_CHANNEL ? { channel: process.env.CHROMIUM_CHANNEL } : {}),
 });
 try {
-    const page = await browser.newPage({ viewport: { width: 1240, height: 960 }, colorScheme: "light" });
+    const page = await browser.newPage({
+        viewport: { width: 1240, height: 960 },
+        colorScheme: "light",
+        deviceScaleFactor: 2,
+    });
     page.on("pageerror", console.error);
     await page.goto(server.url.href);
     await page.click("#toggleSummaries");
@@ -83,12 +87,20 @@ try {
             x: 0,
             y: 0,
             width: 1240,
-            height: Math.ceil((await page.locator("#feed").evaluate((node) => node.clientHeight)) + 360),
+            height: Math.ceil(
+                await page.locator("#feed").evaluate((node) => node.getBoundingClientRect().bottom + 24),
+            ),
         },
     });
-    await page.click("#theme");
-    await page.setViewportSize({ width: 390, height: 1020 });
-    await page.screenshot({ path: "docs/screenshots/mobile-dark.png", fullPage: false });
+    const mobile = await browser.newPage({
+        viewport: { width: 390, height: 1020 },
+        deviceScaleFactor: 2,
+        colorScheme: "dark",
+    });
+    await mobile.goto(server.url.href);
+    await mobile.fill("#newsCount", "2");
+    await mobile.click("#applyFilter");
+    await mobile.screenshot({ path: "docs/screenshots/mobile-dark.png", animations: "disabled" });
 } finally {
     await browser.close();
     server.stop();
