@@ -14,7 +14,7 @@ const assets = new Map([
     ["/write-excel-file.min.js", "node_modules/write-excel-file/bundle/write-excel-file.min.js"],
 ]);
 interface Services {
-    read: () => Promise<News[]>;
+    read: (bypass?: boolean) => Promise<News[]>;
     rank: (news: News[]) => Promise<string[]>;
     summaries: SummaryQueue;
     state: { refreshing: boolean; lastPublishedAt: string | null; outcome: string };
@@ -51,7 +51,7 @@ export async function createHandler({ read, rank, summaries, state }: Services) 
     const script = await browserScript();
     const topBudget = budget(30);
     const retryBudget = budget(5);
-    let ranking: { key: string; ids: Promise<string[]> } | undefined;
+    let ranking: { key: string; expires: number; ids: Promise<string[]> } | undefined;
 
     async function route(req: Request, path: string) {
         const get = req.method === "GET" || req.method === "HEAD";
@@ -59,7 +59,7 @@ export async function createHandler({ read, rank, summaries, state }: Services) 
             return Response.json({ status: "ok", timestamp: new Date().toISOString() });
         }
         if (get && path === "/health/ready") {
-            const count = (await read()).length;
+            const count = (await read(true)).length;
             return Response.json(
                 { status: count ? "ready" : "empty", articles: count, ...state },
                 { status: count ? 200 : 503 },
@@ -91,11 +91,10 @@ export async function createHandler({ read, rank, summaries, state }: Services) 
             const limited = topBudget();
             if (limited) return limited;
             const news = await read();
-            const key = JSON.stringify(news.map((item) => item.id));
-            if (ranking?.key !== key) {
-                if (quota.remaining()) return cooldown();
+            const key = JSON.stringify(news.map((item) => [item.id, item.title]));
+            if (ranking?.key !== key || Date.now() >= ranking.expires) {
                 const ids = rank(news);
-                ranking = { key, ids };
+                ranking = { key, ids, expires: Date.now() + 5000 };
                 ids.catch(() => {
                     if (ranking?.ids === ids) ranking = undefined;
                 });

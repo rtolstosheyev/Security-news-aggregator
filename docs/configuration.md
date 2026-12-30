@@ -72,9 +72,9 @@ Use [.env.example](../.env.example) locally. Configure the corresponding environ
 | `GROQ_API_KEY` | Authorizes ranking and summaries. |
 | `GROQ_SUMMARY_FALLBACK_MODEL` | Optional second Groq model for a rejected summary. Choose a different model with structured output support. Leave unset to avoid an extra generation. Provider rate limits never trigger a model switch. |
 | `GROQ_MODEL` | Overrides `ai_model` when nonblank. Choose a model available to the account that supports structured responses. |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | HTTPS endpoint and token with permission to read hashes, update summaries and run an EVAL script using HSET and RENAME. |
-| `UPSTASH_REDIS_REST_KEY` | Defaults to `news`. Use `news-local` locally and `news-test` for the shared test service. Redis creates the hash on first write. |
-| `USE_CACHED_FEED` | Set to `1` to skip the initial RSS refresh when a nonempty feed exists. Missing summaries still run and scheduled refreshes continue. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | HTTPS endpoint and token with permission for hash and string reads and writes, MGET, DEL, EVAL, RENAME, EXPIRE and PERSIST. |
+| `UPSTASH_REDIS_REST_KEY` | Defaults to `news-prd`. The former production value `news` resolves to `news-prd`. Use `news-local` locally and `news-test` for the shared test service. Reserve the entire corresponding `:v2:` prefix. |
+| `USE_CACHED_FEED` | Defaults to `1`. Reuse a complete, fresh selection for the current review window and preferences. Set to `0` to force collection on startup. Ranking and summary caches remain active. |
 | `CHROMIUM_CHANNEL` | Optional installed browser channel such as `chrome`. Leave unset in the Playwright image. |
 | `PORT` | Bun HTTP port. Local examples use 3000. The Docker health check targets port 3000. |
 

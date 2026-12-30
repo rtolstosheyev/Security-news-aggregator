@@ -33,7 +33,7 @@
   <rect x="750" y="290" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="323" fill="#89500B">master  /  stable</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Trigger production hook</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Production key · news</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Production key · news-prd</text>
   <rect x="40" y="465" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="498" fill="#086557">Check test rollout</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="531" fill="#253D53">Confirm digest and Live status</text>

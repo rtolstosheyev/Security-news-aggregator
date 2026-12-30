@@ -24,7 +24,7 @@ The hosted Render deployment is for testing only. The production label below ide
 | Branch | Image tag | GitHub Actions secret | Render target | Redis key to configure |
 | --- | --- | --- | --- | --- |
 | `develop` | `latest` | `RENDER_WEBHOOK_DEPLOY_TEST` | Test | `news-test` |
-| `master` | `stable` | `RENDER_WEBHOOK_DEPLOY` | Production | `news` |
+| `master` | `stable` | `RENDER_WEBHOOK_DEPLOY` | Production | `news-prd` |
 
 The workflows select tags and hooks. **Set the Redis key on each service separately.** Two keys in the same database separate records but share credentials and quotas. Use different databases or access policies if environments need stronger isolation. Never paste hook URLs or tokens into logs or PR descriptions.
 
@@ -51,7 +51,7 @@ curl -fsS http://localhost:3000/metrics
 ```
 
 - **Liveness** reports that Bun responds. **Readiness** reads Redis and requires at least one valid article. A cached feed may be ready while a refresh is failing.
-- **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. A null `lastPublishedAt` means this process has not published a replacement.
+- **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. The stored `lastPublishedAt` survives restarts. It is null until a publication timestamp is available.
 - **Logs** are JSON events. Check `feed.failed` for failing hosts, `ranking.failed` for fallback, and `refresh.completed` for duration, outcome and count. The outcomes `startup_cache`, `cached` and `no_candidates` retain the existing selection. The outcome `recent` indicates a cold start without AI ranking.
 - **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from Redis on the next launch.
 - **Image metadata** includes a commit SHA tag alongside the branch tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
@@ -69,11 +69,22 @@ Compare two samples from the same process. A decrease in `uptimeSeconds` indicat
 | `rateLimited` | A local request budget was exhausted. Check `ai.limited` separately for provider throttling. |
 | `aiCalls`, `inputTokens`, `outputTokens` | Successful calls and reported usage for this process. Failed attempts and other deployments can also consume provider quota. |
 
+## Redis migration and rollback
+
+Use one writer per root. Set `UPSTASH_REDIS_REST_KEY=news-prd` for production and `news-test` for testing. The application maps an explicit legacy value of `news` to `news-prd`. It reads the original `news` hash only when the production root is empty. It leaves that original hash untouched. No other environment imports from it.
+
+1. Stop other writers using the same key before rollout. Ensure Redis permissions include the root and its `:v2:*` keys.
+2. On first startup, valid legacy records are reindexed by canonical URL. An existing legacy hash at the destination is backed up as `<root>:v2:legacy` for 30 days during migration. The old selection remains readable while the app checks RSS. A migrated feed has no known publication date until collection succeeds.
+3. Check `cache.migrated`, `refresh.completed`, readiness and the latest article dates. A restart while fresh should report `startup_cache`. Confirm that missing summaries resume and completed records are reused.
+4. For rollback, stop new writers first. An older production image can use the untouched `news` hash. For an in-place migration, preserve the current root and restore the legacy backup to the original name without an expiry before starting the old version. Backups reflect migration time, so later updates require another refresh.
+
+The CI verification job runs [persistence tests](../tests/persistence.test.ts) against a disposable Redis container. For local testing, start a disposable Redis on loopback and pass its port with `TEST_REDIS_PORT=6379 bun test tests/persistence.test.ts`. Without a port, the integration case is skipped. Never point it at a live database.
+
 ## Existing summaries after the validation update
 
 Redis reads remove placeholder fields such as `none`, `identify` and `confirmed_losses`. A valid issue can remain visible without an action. Invalid issues and old summaries containing digits without the `summaryEvidenceChecked` flag are treated as missing. On startup or refresh the existing queue regenerates them under the normal quota controls. This can temporarily increase usage by one generation per affected article before retries.
 
-Successful writes retain the flag across refreshes. A failed generation stays unavailable until a retry or the next queue load. Check the failed count at `/metrics` and the provider cooldown before using **Retry Summaries**. Opening the feed or reading the digest does not start regeneration.
+Successful writes retain the flag across refreshes. Automatic retries begin after five minutes and double up to 24 hours, respecting any longer provider cooldown. The running process checks once per minute. Manual retries can bypass the backoff after cooldown. Check the failed count at `/metrics` and the provider cooldown before using **Retry Summaries**. Opening the feed or reading the digest does not start regeneration.
 
 ## Diagnose missing summaries
 
@@ -152,4 +163,5 @@ Open an editable source in [diagrams.net](https://app.diagrams.net/) using **Fil
 | Analyst workflow | [overview.drawio](diagrams/overview.drawio) | [SVG](diagrams/overview.svg) |
 | Runtime | [architecture.drawio](diagrams/architecture.drawio) | [SVG](diagrams/architecture.svg) |
 | CI and deployment | [delivery.drawio](diagrams/delivery.drawio) | [SVG](diagrams/delivery.svg) |
+| Persistence | [persistence.drawio](diagrams/persistence.drawio) | [SVG](diagrams/persistence.svg) |
 | Groq recovery | [recovery.drawio](diagrams/recovery.drawio) | [SVG](diagrams/recovery.svg) |

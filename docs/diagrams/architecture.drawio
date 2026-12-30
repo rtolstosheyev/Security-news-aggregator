@@ -20,7 +20,7 @@
         <mxCell id="config1" vertex="1" parent="config" value="Validate YAML and environment" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="config2" vertex="1" parent="config" value="Wait for pending writes" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="config2" vertex="1" parent="config" value="Check the refresh deadline" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
         <mxCell id="worker" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
@@ -38,7 +38,7 @@
         <mxCell id="rank" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
           <mxGeometry as="geometry" x="750" y="115" width="290" height="116" />
         </mxCell>
-        <mxCell id="rank0" vertex="1" parent="rank" value="Groq ranking" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+        <mxCell id="rank0" vertex="1" parent="rank" value="Rank or reuse results" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
         <mxCell id="rank1" vertex="1" parent="rank" value="Send titles and preferences" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
@@ -53,10 +53,10 @@
         <mxCell id="publish0" vertex="1" parent="publish" value="Publish a selection" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="publish1" vertex="1" parent="publish" value="Stage with HSET in Redis" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="publish1" vertex="1" parent="publish" value="Check the feed revision" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="publish2" vertex="1" parent="publish" value="Swap with RENAME in Lua" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="publish2" vertex="1" parent="publish" value="Publish IDs and metadata" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
         <mxCell id="redis" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
@@ -65,7 +65,7 @@
         <mxCell id="redis0" vertex="1" parent="redis" value="Upstash Redis" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="redis1" vertex="1" parent="redis" value="One hash per environment" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="redis1" vertex="1" parent="redis" value="Root hash and article records" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="redis2" vertex="1" parent="redis" value="Store summaries by article ID" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
@@ -137,7 +137,7 @@
         <mxCell id="save0" vertex="1" parent="save" value="Save and report" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="save1" vertex="1" parent="save" value="Update the Redis hash field" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="save1" vertex="1" parent="save" value="Save a versioned summary" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
         <mxCell id="save2" vertex="1" parent="save" value="Expose status to the browser" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
@@ -149,10 +149,10 @@
         <mxCell id="bullets0" vertex="1" parent="bullets" value="Validate output" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
         </mxCell>
-        <mxCell id="bullets1" vertex="1" parent="bullets" value="Require an issue" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="bullets1" vertex="1" parent="bullets" value="Check sentence references" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
         </mxCell>
-        <mxCell id="bullets2" vertex="1" parent="bullets" value="Add impact or action if known" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+        <mxCell id="bullets2" vertex="1" parent="bullets" value="Allow a labeled excerpt" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
           <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
         </mxCell>
         <mxCell id="edge0" parent="1" source="config" target="worker" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">

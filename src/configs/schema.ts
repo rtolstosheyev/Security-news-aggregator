@@ -41,8 +41,10 @@ export function validateEnvironment(env: NodeJS.ProcessEnv, mail: boolean) {
             GROQ_API_KEY: text,
             UPSTASH_REDIS_REST_TOKEN: text,
             UPSTASH_REDIS_REST_URL: z.url({ protocol: /^https$/ }),
-            UPSTASH_REDIS_REST_KEY: text.default("news"),
-            USE_CACHED_FEED: z.enum(["0", "1"]).default("0"),
+            UPSTASH_REDIS_REST_KEY: text
+                .default("news-prd")
+                .transform((key) => (key === "news" ? "news-prd" : key)),
+            USE_CACHED_FEED: z.enum(["0", "1"]).default("1"),
             PORT: z.coerce.number().int().min(1).max(65535).default(3000),
             ...(mail ? { MAIL_USERNAME: z.email(), MAIL_PASSWORD: text, MAIL_HOST: text } : {}),
         })

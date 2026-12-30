@@ -11,9 +11,9 @@ The system answers two different questions. **What should we read this week?** A
 ## Follow one story
 
 1. **Collect.** The [refresh worker](../src/workers/newsFetcher.ts) reads the configured feeds in sequence. The [parser](../src/services/feedService.ts) skips undated and out-of-window entries. A feed that fails to parse contributes no items. The worker continues with the remaining feeds.
-2. **Identify.** The [data layer](../src/dao/db.ts) hashes the URL, a hyphen and the title with SHA-256. A repeated URL and title produce the same article ID. A changed headline or a different URL produces another ID. For duplicates, the in-window cached record wins so its summary survives.
+2. **Identify.** The [data layer](../src/dao/db.ts) derives a SHA-256 ID from the normalized publisher URL. It drops fragments and known marketing parameters while preserving article query parameters and the original link. A corrected headline retains its ID. A changed publication time, RSS description or validation version invalidates the saved summary.
 3. **Select.** The [selection logic](../src/workers/selection.ts) orders candidates newest first. If collection produces no eligible stories, the worker leaves Redis untouched. The [AI service](../src/services/aiService.ts) sends numbered titles, topics and exclusions to Groq. It maps the returned numbers back to known articles, attaches keywords and removes repeated IDs. The short numbers are valid only for that request.
-4. **Publish.** The [news service](../src/services/newsService.ts) replaces the Redis hash with the ranked selection. The home page sorts the stored articles by publication date. A new AI Top 5 request ranks this stored set and preserves the model's order. It cannot retrieve a story omitted by the refresh.
+4. **Publish.** The [news service](../src/services/newsService.ts) publishes the selected article IDs and refresh metadata together in Redis. The home page sorts the stored articles by publication date. A new AI Top 5 request ranks this stored set and preserves the model's order. It cannot retrieve a story omitted by the refresh.
 5. **Summarize.** The [queue](../src/workers/summaryMaker.ts) skips saved results. The [scraper](../src/services/scrapingService.ts) reads up to 12,000 characters in offline Chromium, falling back to the RSS description if the article cannot be read. The [formatter](../src/services/summaryFormat.ts) selects up to 40 numbered sentences totaling at most 4,200 characters. Groq cites sentence numbers. The app resolves each citation locally and checks numerical claims, uncertainty and negation. Invalid optional fields are dropped. If the Issue fails validation, the app can retry with a configured alternate model, then select a complete, headline-related publisher sentence labeled **Source**. The checks cannot prove the meaning of a paraphrase.
 6. **Display.** The [HTTP handler](../src/http.ts) renders the initial table. Bun transpiles the [TypeScript client](../src/resources/script.ts) once when the handler starts and serves it at `/script.js`. The client polls for pending summaries about every four seconds, updates cells by ID and builds the Excel file locally. Reload to pick up a changed article list.
 
@@ -29,15 +29,21 @@ The [theme script](../src/resources/theme.js) runs before the stylesheet loads. 
 
 | State | Location | Lifetime |
 | --- | --- | --- |
-| Published articles | Upstash Redis hash | Each article ID maps to JSON with title, URL, publication timestamp, keywords, optional RSS description and optional summary. Refresh replaces the selection. |
-| Summary progress | Bun process | Each ID is queued, generating, ready or failed. Restart reconstructs the queue from Redis and retries missing work. |
-| AI Top 5 | Bun process | Cached by the ordered list of stored IDs. A different list or a restart causes a new ranking. |
+| Feed membership | Root hash `news-test` or `news-prd` | Ordered IDs, publication timestamp, configuration fingerprint and revision persist across restarts. |
+| Articles and summaries | Separate records under `<root>:v2:` | Active records have no expiry. Removed records expire after 30 days. Returning articles can reuse matching summaries. |
+| Summary progress | Bun queue and Redis retry records | Restart rebuilds the queue. Failed rows retain reason, attempt count and next retry time for seven days. Success clears the retry record. |
+| Ranking and AI Top 5 | Redis ranking records | Results are reusable for 24 hours for the same model, prompt, topics, exclusions, requested size and ordered IDs and headlines. |
+| Provider cooldown | Redis deadline and process memory | A new process restores the deadline at startup. Each environment has its own cooldown even if the account budget is shared. |
 | Theme | Browser local storage | The `feed-theme` key stores light or dark across visits. If storage is unavailable, the toggle lasts until reload. |
 | Visible rows and column visibility | Browser tab | Apply, Reset and Show/Hide operate on the loaded rows. The initial `?count=3` query limits the view. |
 
-The [entry point](../src/app.ts) connects the HTTP handler and background workers to the same repository. The HTTP listener starts before the first refresh. With `USE_CACHED_FEED=1`, a populated cache skips the initial collection. Scheduled refreshes still run. An empty page checks readiness while the refresh runs. Later refreshes wait for queued writes and skip overlapping timer ticks. A failed ranking or empty model result leaves the previous feed intact. Without cached data, the app uses recent candidates instead. If there are no candidates, it leaves storage unchanged.
+![Feed lifecycle and Redis retention](diagrams/persistence.svg)
 
-Article IDs must be 64 lowercase hexadecimal characters, matching the generated SHA-256 keys and retry API. Invalid cached records are skipped and logged as `cache.invalid_record`. If none remain readable, readiness fails. A Redis script writes a temporary hash and atomically renames it over the live key. A failed staging write leaves the current feed intact. A process-local queue cannot coordinate separate instances. Use one writer per key unless you add distributed coordination.
+[Editable persistence diagram](diagrams/persistence.drawio) · [Migration and rollback](operations.md#redis-migration-and-rollback)
+
+The [entry point](../src/app.ts) starts listening before refresh. By default, a fresh feed skips initial RSS collection. The next refresh is due at the stored publication time plus the configured interval. A minute timer checks deadlines and calendar-window changes while the process is awake. Changed preferences, feeds, model or selection size invalidate the startup cache. An empty collection or failed ranking keeps the prior selection. With no stored feed, a ranking failure publishes recent candidates.
+
+A Redis script compares the expected revision before publishing. Reads fetch the root hash and batch the articles and summaries in a revision-checked MGET. If publication intervenes, the reader retries once. Homepage and ranking reads share a five-second process cache invalidated on local writes. Readiness bypasses this cache. A late summary write cannot overwrite a newer publication. Keep one writer per environment because separate workers can still spend quota on duplicate work.
 
 ## HTTP interface
 

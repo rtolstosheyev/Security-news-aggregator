@@ -25,6 +25,13 @@ test("environment validates credentials without echoing their contents", () => {
         UPSTASH_REDIS_REST_URL: "https://example.org",
     };
     expect(validateEnvironment(env, false).PORT).toBe(3000);
+    expect(validateEnvironment(env, false).UPSTASH_REDIS_REST_KEY).toBe("news-prd");
+    expect(validateEnvironment(env, false).USE_CACHED_FEED).toBe("1");
+    for (const key of ["news", "news-prd", "news-test", "news-local"]) {
+        expect(
+            validateEnvironment({ ...env, UPSTASH_REDIS_REST_KEY: key }, false).UPSTASH_REDIS_REST_KEY,
+        ).toBe(key === "news" ? "news-prd" : key);
+    }
     expect(() => validateEnvironment(env, true)).toThrow(/MAIL_PASSWORD/);
     expect(() => validateEnvironment({ ...env, UPSTASH_REDIS_REST_URL: "secret-value" }, false)).toThrow(
         /^Missing or invalid environment settings: UPSTASH_REDIS_REST_URL$/,

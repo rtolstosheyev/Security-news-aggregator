@@ -4,7 +4,7 @@ import { articleId as id } from "./articleId";
 export const topIdsSchema = z.array(id).max(5);
 export const retryIds = z.array(id).min(1).max(100);
 
-const failureReason = z.enum(["source", "quota", "provider", "validation", "storage", "unknown"]);
+export const failureReason = z.enum(["source", "quota", "provider", "validation", "storage", "unknown"]);
 export const summaryStatus = z.record(
     id,
     z.strictObject({

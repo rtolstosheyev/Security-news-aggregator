@@ -1,0 +1,140 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Redis persistence across restarts" id="redis-lifecycle">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1080" pageHeight="615" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" vertex="1" parent="1" value="Redis persistence across restarts" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=28;fontColor=#102E48;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="40" y="20" width="1000" height="36" />
+        </mxCell>
+        <mxCell id="sub" vertex="1" parent="1" value="Read each row from left to right. The test service uses news-test and production uses news-prd." style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=17;fontColor=#415B72;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="40" y="62" width="1000" height="25" />
+        </mxCell>
+        <mxCell id="start" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="40" y="115" width="290" height="116" />
+        </mxCell>
+        <mxCell id="start0" vertex="1" parent="start" value="Startup" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="start1" vertex="1" parent="start" value="Load the feed and cooldown" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="start2" vertex="1" parent="start" value="Check window and preferences" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="fresh" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="395" y="115" width="290" height="116" />
+        </mxCell>
+        <mxCell id="fresh0" vertex="1" parent="fresh" value="Fresh feed" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="fresh1" vertex="1" parent="fresh" value="Skip initial RSS collection" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="fresh2" vertex="1" parent="fresh" value="Keep the publication deadline" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="read" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="750" y="115" width="290" height="116" />
+        </mxCell>
+        <mxCell id="read0" vertex="1" parent="read" value="Serve readers" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="read1" vertex="1" parent="read" value="Batch articles and summaries" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="read2" vertex="1" parent="read" value="Cache reads for five seconds" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="due" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="40" y="290" width="290" height="116" />
+        </mxCell>
+        <mxCell id="due0" vertex="1" parent="due" value="Refresh due" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="due1" vertex="1" parent="due" value="Collect and normalize URLs" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="due2" vertex="1" parent="due" value="Reuse rankings for 24 hours" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="write" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="395" y="290" width="290" height="116" />
+        </mxCell>
+        <mxCell id="write0" vertex="1" parent="write" value="Publish atomically" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="write1" vertex="1" parent="write" value="Check the previous revision" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="write2" vertex="1" parent="write" value="Keep active records indefinitely" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="expire" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="750" y="290" width="290" height="116" />
+        </mxCell>
+        <mxCell id="expire0" vertex="1" parent="expire" value="Removed articles" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="expire1" vertex="1" parent="expire" value="Expire after 30 days" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="expire2" vertex="1" parent="expire" value="Cancel expiry on reselection" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="work" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#EEF4FF;strokeColor=#ACC6EE;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="40" y="465" width="290" height="116" />
+        </mxCell>
+        <mxCell id="work0" vertex="1" parent="work" value="Missing summary" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#204E99;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="work1" vertex="1" parent="work" value="Check version and retry time" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="work2" vertex="1" parent="work" value="Respect the Groq cooldown" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="success" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#E5F8F3;strokeColor=#89CFC3;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="395" y="465" width="290" height="116" />
+        </mxCell>
+        <mxCell id="success0" vertex="1" parent="success" value="On success" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#086557;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="success1" vertex="1" parent="success" value="Save the summary by ID" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="success2" vertex="1" parent="success" value="Clear saved retry state" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="fail" vertex="1" parent="1" value="" style="rounded=1;arcSize=10;fillColor=#FFF4DF;strokeColor=#EEC685;strokeWidth=1.5;">
+          <mxGeometry as="geometry" x="750" y="465" width="290" height="116" />
+        </mxCell>
+        <mxCell id="fail0" vertex="1" parent="fail" value="On failure" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=20;fontColor=#89500B;fontStyle=1;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="13" width="264" height="28" />
+        </mxCell>
+        <mxCell id="fail1" vertex="1" parent="fail" value="Back off from 5 min to 24 h" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="50" width="264" height="24" />
+        </mxCell>
+        <mxCell id="fail2" vertex="1" parent="fail" value="Keep retry details for 7 days" style="text;html=0;align=left;verticalAlign=middle;spacing=0;fontFamily=Helvetica;fontSize=16;fontColor=#253D53;fontStyle=0;strokeColor=none;fillColor=none;">
+          <mxGeometry as="geometry" x="18" y="76" width="264" height="24" />
+        </mxCell>
+        <mxCell id="edge0" parent="1" source="start" target="fresh" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge1" parent="1" source="fresh" target="read" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge2" parent="1" source="due" target="write" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge3" parent="1" source="write" target="expire" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge4" parent="1" source="work" target="success" edge="1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#526881;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

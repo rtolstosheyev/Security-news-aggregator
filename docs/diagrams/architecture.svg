@@ -13,22 +13,22 @@
   <rect x="40" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="148" fill="#204E99">Startup and timer</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="181" fill="#253D53">Validate YAML and environment</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="207" fill="#253D53">Wait for pending writes</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="207" fill="#253D53">Check the refresh deadline</text>
   <rect x="395" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="148" fill="#204E99">RSS collection</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="181" fill="#253D53">Check destinations and sizes</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="207" fill="#253D53">Filter dates and deduplicate</text>
   <rect x="750" y="115" width="290" height="116" rx="10" stroke="#ACC6EE" fill="#EEF4FF" />
-  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#204E99">Groq ranking</text>
+  <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="148" fill="#204E99">Rank or reuse results</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="181" fill="#253D53">Send titles and preferences</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="207" fill="#253D53">Use cache on ranking failure</text>
   <rect x="750" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="323" fill="#086557">Publish a selection</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Stage with HSET in Redis</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Swap with RENAME in Lua</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="356" fill="#253D53">Check the feed revision</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="382" fill="#253D53">Publish IDs and metadata</text>
   <rect x="395" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="323" fill="#086557">Upstash Redis</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">One hash per environment</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="356" fill="#253D53">Root hash and article records</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="382" fill="#253D53">Store summaries by article ID</text>
   <rect x="40" y="290" width="290" height="116" rx="10" stroke="#89CFC3" fill="#E5F8F3" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="58" y="323" fill="#086557">HTTP routes</text>
@@ -52,12 +52,12 @@
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="58" y="732" fill="#253D53">OpenAPI and JSON logs</text>
   <rect x="395" y="640" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="413" y="673" fill="#89500B">Save and report</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="706" fill="#253D53">Update the Redis hash field</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="706" fill="#253D53">Save a versioned summary</text>
   <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="413" y="732" fill="#253D53">Expose status to the browser</text>
   <rect x="750" y="640" width="290" height="116" rx="10" stroke="#EEC685" fill="#FFF4DF" />
   <text font-size="20" font-family="Arial, Helvetica, sans-serif" font-weight="700" x="768" y="673" fill="#89500B">Validate output</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="706" fill="#253D53">Require an issue</text>
-  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="732" fill="#253D53">Add impact or action if known</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="706" fill="#253D53">Check sentence references</text>
+  <text font-size="16" font-family="Arial, Helvetica, sans-serif" font-weight="400" x="768" y="732" fill="#253D53">Allow a labeled excerpt</text>
   <path stroke-width="2" marker-end="url(#tip)" d="M330 173.0 L395 173.0" stroke="#526881" />
   <path stroke-width="2" marker-end="url(#tip)" d="M685 173.0 L750 173.0" stroke="#526881" />
   <path stroke-width="2" marker-end="url(#tip)" d="M895.0 231 L895.0 290" stroke="#526881" />
