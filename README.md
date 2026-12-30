@@ -59,7 +59,7 @@ Enter **2** under **Show latest**, select **Apply**, then choose **Show Summarie
 
 *The toolbar now shows **Hide Summaries**. Exporting at this point downloads only these two rows. The screenshots use synthetic articles and example summaries.*
 
-Read **Issue** (alert icon) for the problem, **Impact** (pulse icon) for the consequences and **Action** (check mark) for a reported fix. The blue labels group facts by type. Impact and Action appear only when supported by the article. Excel retains the original bullet text. Missing or unsupported details are omitted. A failed Issue check leaves the summary unavailable for retry. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
+Read **Issue** (alert icon) for the problem, **Impact** (pulse icon) for the consequences and **Action** (check mark) for a reported fix. The blue labels group facts by type. Impact and Action appear only when supported by the article. Excel retains the original bullet text. Missing or unsupported details are omitted. If the Issue cannot be verified, **Source** identifies a sentence taken directly from the publisher’s article or RSS description. If no suitable sentence is available, the row explains the failure and offers a retry through **Retry Summaries**. Verify important claims against the source before acting. A failed or pending summary leaves the exported summary cell empty.
 
 ### Mobile and keyboard navigation
 

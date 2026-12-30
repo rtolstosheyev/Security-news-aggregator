@@ -1,3 +1,4 @@
+import { SummaryError } from "./summaryError";
 import { Redis } from "@upstash/redis";
 import { ENV } from "../configs/configProvider";
 import { KVRepository, type News } from "../dao/db";
@@ -35,6 +36,12 @@ export function rank(
 
 export async function summarize(article: News) {
     const summary = await summarizeArticle(article);
-    if (summary) await repository.saveNews([{ ...article, summary, summaryEvidenceChecked: true }]);
+    if (summary) {
+        try {
+            await repository.saveNews([{ ...article, summary, summaryEvidenceChecked: true }]);
+        } catch {
+            throw new SummaryError("storage");
+        }
+    }
     return summary;
 }

@@ -52,10 +52,15 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
                             news.map(({ id }) => [
                                 id,
                                 id === "6" && !requested.includes(id)
-                                    ? { status: "failed" }
+                                    ? { status: "failed", reason: "validation" }
                                     : {
                                           status: "ready",
-                                          summary: ["4", "6"].includes(id) ? example : `Summary ${id}`,
+                                          summary:
+                                              id === "2"
+                                                  ? "• Source — Publisher text."
+                                                  : ["4", "6"].includes(id)
+                                                    ? example
+                                                    : `Summary ${id}`,
                                       },
                             ]),
                         ),
@@ -66,7 +71,8 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
         });
         await page.goto("http://feed.test/");
         await page.locator("#retrySummaries").waitFor();
-        expect(await page.locator("tbody dt").count()).toBe(3);
+        expect(await page.locator("tbody dt.source").innerText()).toBe("Source");
+        expect(await page.locator("tbody dt").count()).toBe(4);
         for (const width of [1280, 375]) {
             await page.setViewportSize({ width, height: 820 });
             for (const dark of [false, true]) {
@@ -90,6 +96,9 @@ test("filter, rank, summarize and reset preserve the intended rows", async () =>
                 .locator("tbody tr")
                 .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-id")));
         await page.locator("#retrySummaries").waitFor();
+        expect(await page.locator('tr[data-id="6"] .summary').getAttribute("data-status")).toContain(
+            "Could not verify",
+        );
         expect(await page.innerText("#summaryProgress")).toContain("Summaries ready: 6/7");
         await page.click("#toggleSummaries");
         expect(await page.locator("tbody .summary:visible").count()).toBe(0);

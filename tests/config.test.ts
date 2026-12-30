@@ -50,9 +50,12 @@ test("RSS keeps both ends of a calendar day but excludes the next midnight", () 
     const xml = `<rss version="2.0"><channel><title>Example</title>${[+start, +end - 1000, +end]
         .map(
             (t, i) =>
-                `<item><title>Article ${i}</title><link>https://example.org/${i}</link><pubDate>${new Date(t).toUTCString()}</pubDate></item>`,
+                `<item><title>Article ${i}</title><description><![CDATA[<p>A publisher supplied this description for an article behind a restricted page.</p>]]></description><link>https://example.org/${i}</link><pubDate>${new Date(t).toUTCString()}</pubDate></item>`,
         )
         .join("")}</channel></rss>`;
+    expect(parseArticles(xml, start, end)[0]?.feedDescription).toBe(
+        "A publisher supplied this description for an article behind a restricted page.",
+    );
     expect(parseArticles(xml, start, end).map((item) => item.title)).toEqual(["Article 0", "Article 1"]);
 });
 

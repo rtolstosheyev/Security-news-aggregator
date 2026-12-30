@@ -62,6 +62,7 @@
   .summary dl {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.65rem .85rem;align-items:start}
   .summary dt {display:flex;align-items:center;gap:.35rem;border-radius:.45rem;padding:0 .55rem;font-size:.78rem;font-weight:650;}
   .summary svg {width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .source {color:var(--muted);background:var(--subtle);border:1px solid var(--edge)}
   .issue {color:var(--accent);background:var(--wash)}
   .impact {color:#103e88;background:#c7dfff}
   .action {color:white;background:var(--primary)}

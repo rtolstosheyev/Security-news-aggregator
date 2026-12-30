@@ -1,13 +1,14 @@
 import { quota } from "./quota";
-import { publicText } from "./publicWeb";
-import { recordUsage } from "../telemetry";
+import { publicText, RemoteResponseError } from "./publicWeb";
+import { recoverSummary, SummaryError } from "./summaryError";
+import { log, recordUsage } from "../telemetry";
 
 import { chromium } from "playwright";
 import { generateText } from "ai";
 import { groq } from "@ai-sdk/groq";
 import { CONFIG } from "./../configs/configProvider.ts";
 import type { News } from "../dao/db";
-import { supportedSummary, summaryOptions } from "./summaryFormat";
+import { supportedSummary, summaryRequest } from "./summaryFormat";
 
 async function articleText(url: string) {
     const html = await publicText(url);
@@ -25,7 +26,16 @@ async function articleText(url: string) {
         await page.setContent(html, { waitUntil: "domcontentloaded", timeout: 10000 });
         return await page.evaluate(() => {
             const container =
-                document.querySelector<HTMLElement>("article, main, [itemprop=articleBody]") || document.body;
+                document.querySelector<HTMLElement>(
+                    "[itemprop=articleBody],.articlebody,.post-body,.entry-content",
+                ) ??
+                document.querySelector<HTMLElement>("article") ??
+                document.querySelector<HTMLElement>("main") ??
+                document.body;
+            for (const node of container.querySelectorAll(
+                "nav,footer,aside,script,style,noscript,form,[hidden]",
+            ))
+                node.remove();
             // biome-ignore lint/performance/useDomNodeTextContent: exclude hidden text and script contents.
             return container.innerText.trim().slice(0, 12000);
         });
@@ -34,20 +44,77 @@ async function articleText(url: string) {
     }
 }
 
+async function source(item: News) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            const article = await articleText(item.url);
+            if (article.trim().length >= 60) return article;
+            break;
+        } catch (error) {
+            const status = error instanceof RemoteResponseError ? error.status : 0;
+            log("summary.download_failed", { id: item.id, status });
+            if (
+                attempt ||
+                !(
+                    status >= 500 ||
+                    status === 408 ||
+                    (error instanceof Error && error.name === "TimeoutError")
+                )
+            )
+                break;
+            await Bun.sleep(1000);
+        }
+    }
+    if (item.feedDescription) {
+        log("summary.rss", { id: item.id });
+        return item.feedDescription;
+    }
+    throw new SummaryError("source");
+}
+
 export async function summarizeArticle(item: News) {
     if (item.summary) return item.summary;
     await Bun.sleep(CONFIG.request_rate_mseconds);
-    const article = await articleText(item.url);
-    if (!article) return undefined;
+    const article = await source(item);
+    const { options, resolve, excerpt } = summaryRequest(article);
+    if (!options.prompt) throw new SummaryError("source");
     const start = Date.now();
-    const summarize = () =>
-        generateText({
-            model: groq(CONFIG.ai_model),
-            ...summaryOptions(article),
-            maxRetries: 0,
-            abortSignal: AbortSignal.timeout(45000),
-        });
-    const { output, usage } = await quota.run(summarize, true);
-    recordUsage("summary", start, usage);
-    return supportedSummary(output, article);
+    const generate = async (model: string) => {
+        try {
+            const result = await quota.run(
+                () =>
+                    generateText({
+                        model: groq(model),
+                        ...options,
+                        maxRetries: 0,
+                        abortSignal: AbortSignal.timeout(45000),
+                    }),
+                true,
+            );
+            recordUsage("summary", start, result.usage);
+            return supportedSummary(resolve(result.output), article);
+        } catch (error) {
+            const failure = error as { statusCode?: number; name?: string };
+            if (quota.remaining() || failure?.statusCode === 429) throw new SummaryError("quota");
+            if (failure?.name === "AI_NoObjectGeneratedError" || failure?.name === "ZodError")
+                return undefined;
+            throw error;
+        }
+    };
+    try {
+        return await recoverSummary(
+            CONFIG.ai_model,
+            process.env.GROQ_SUMMARY_FALLBACK_MODEL?.trim(),
+            generate,
+        );
+    } catch (error) {
+        if (error instanceof SummaryError && error.reason === "validation") {
+            const sentence = excerpt(item.title);
+            if (sentence) {
+                log("summary.excerpt", { id: item.id });
+                return sentence;
+            }
+        }
+        throw error;
+    }
 }

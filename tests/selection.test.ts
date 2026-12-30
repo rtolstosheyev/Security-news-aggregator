@@ -32,13 +32,14 @@ test("provider failure leaves the existing hash alone and limits cold starts", a
 
 test("refresh preserves cached summaries, filters the date boundary and honors ranking order", async () => {
     const saved = { ...story(3), summary: "Available" };
+    const feedDescription = "A publisher description";
     const result = await selectFeed(
-        [story(3), story(3), story(4)],
+        [story(3), { ...story(3), feedDescription }, story(4)],
         [saved, story(8)],
         window,
         2,
         async (items) => items.reverse(),
     );
-    expect(result.selection).toEqual([saved, story(4)]);
+    expect(result.selection).toEqual([{ ...saved, feedDescription }, story(4)]);
     expect(result.outcome).toBe("ranked");
 });

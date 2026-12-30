@@ -12,8 +12,10 @@ export async function selectFeed(
 ) {
     const byId = new Map<string, News>();
     for (const article of [...fresh, ...cached]) {
-        if (article.published >= window.start && article.published < window.end)
-            byId.set(article.id, article);
+        if (article.published >= window.start && article.published < window.end) {
+            const description = byId.get(article.id)?.feedDescription;
+            byId.set(article.id, description ? { ...article, feedDescription: description } : article);
+        }
     }
     const candidates = [...byId.values()].sort((a, b) => b.published.getTime() - a.published.getTime());
     if (!fresh.length || !candidates.length) return { outcome: "no_candidates", selection: [] };

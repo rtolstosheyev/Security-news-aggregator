@@ -5,10 +5,15 @@ export function publicIPv4(address: string) {
     return ipaddr.IPv4.isValid(address) && ipaddr.IPv4.parse(address).range() === "unicast";
 }
 
+export class RemoteResponseError extends Error {
+    constructor(readonly status: number) {
+        super("Remote response unavailable");
+    }
+}
 export async function boundedText(response: Response, maxBytes: number) {
     if (!response.ok || !response.body) {
         await response.body?.cancel();
-        throw new Error("Remote response unavailable");
+        throw new RemoteResponseError(response.status);
     }
     const reader = response.body.getReader();
     const decoder = new TextDecoder();

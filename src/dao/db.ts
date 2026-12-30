@@ -11,6 +11,7 @@ const newsSchema = z.object({
     url: webUrl,
     published: z.date(),
     keywords: z.array(z.string()).default([]),
+    feedDescription: z.string().optional(),
     summary: z.string().transform(currentSummary).optional(),
     summaryEvidenceChecked: z.boolean().optional(),
 });
