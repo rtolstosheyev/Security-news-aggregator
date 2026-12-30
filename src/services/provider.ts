@@ -66,7 +66,7 @@ function adapter(
             { preconnect: transport.preconnect },
         ),
     };
-    const apiKey = env.AI_API_KEY ?? (env.AI_PROVIDER === "groq" ? env.GROQ_API_KEY : undefined);
+    const apiKey = env.AI_API_KEY;
     const options = { ...settings, ...(apiKey ? { apiKey } : {}) };
     switch (env.AI_PROVIDER) {
         case "local":

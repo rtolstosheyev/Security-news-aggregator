@@ -50,7 +50,6 @@ email_notifications:
 | `exclude_topics` | Empty list | The repository excludes seven categories including marketing and training. |
 | `data_period` | Required | `previous_week` |
 | `max_articles` | 10 | Up to 10 articles per successful ranking. Allowed range 1–100. A cached fallback can retain an earlier size. |
-| `ai_model` | `qwen/qwen3.8-27b` | Shared by feed ranking, AI Top 5 and summaries. |
 | `refresh_rate_minutes` | 60 | 1440 minutes between attempts. Allowed range 1–35791 to fit the timer. |
 | `request_rate_mseconds` | 1000 | 3000 milliseconds before each article download. Allowed range 0–60000. |
 | `email_notifications` | Disabled | Disabled. Review the recipients before enabling. |
@@ -90,13 +89,13 @@ AI_API_KEY=replace-locally
 | `mistral` | Mistral | `AI_MODEL`, `AI_API_KEY` |
 | `deepseek` | DeepSeek | `AI_MODEL`, `AI_API_KEY`. Defaults to text mode. |
 | `xai` | xAI Responses | `AI_MODEL`, `AI_API_KEY` |
-| `groq` | Groq | `AI_API_KEY` or `GROQ_API_KEY`. Model precedence is `AI_MODEL`, `GROQ_MODEL`, then YAML `ai_model`. |
+| `groq` | Groq | `AI_MODEL`, `AI_API_KEY` |
 | `gateway` | Vercel AI Gateway | `AI_MODEL=provider/model` and a gateway `AI_API_KEY` |
 | `foundry` | Microsoft Foundry, Azure OpenAI v1 | `AI_BASE_URL`, `AI_MODEL` as the deployment name and `AI_API_KEY` |
 | `openai-compatible` | Chat Completions servers and gateways | `AI_BASE_URL`, `AI_MODEL` and optional bearer `AI_API_KEY` |
 | `local` | Built-in topic matching and source excerpts | No credentials or model server. Titles are scored by literal topic matches, exclusions are demoted and ties use recency. |
 
-With no explicit choice, a nonblank `GROQ_API_KEY` selects Groq and a clean environment selects local processing. Always specify the provider for generic AI settings. The app logs the active provider and storage names at startup.
+A clean environment selects local processing. Configure the model in the environment. The YAML file only controls the feed, scheduling and email. Always specify the provider for generic AI settings. The app logs the active provider and storage names at startup.
 
 #### Model capabilities and routing
 
@@ -172,9 +171,6 @@ REDIS_KEY=news-test
 
 | Name | Purpose |
 | --- | --- |
-| `GROQ_API_KEY` | Authorizes ranking and summaries. |
-| `GROQ_SUMMARY_FALLBACK_MODEL` | Optional second Groq model for a rejected summary. Choose a different model with structured output support. Leave unset to avoid an extra generation. Provider rate limits never trigger a model switch. |
-| `GROQ_MODEL` | Overrides `ai_model` when nonblank. Choose a model available to the account that supports structured responses. |
 | `AI_TIMEOUT_MS` | Ranking and summary generation timeout per call in milliseconds. Defaults to 45000. Use 1000–300000 for slower local models. |
 | `USE_CACHED_FEED` | Defaults to `1`. Reuse a complete, fresh selection for the current review window and preferences. Set to `0` to force collection on startup. Ranking and summary caches remain active. |
 | `CHROMIUM_CHANNEL` | Optional installed browser channel such as `chrome`. Leave unset in the Playwright image. |

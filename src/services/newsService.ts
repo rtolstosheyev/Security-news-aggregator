@@ -5,7 +5,7 @@ import { SummaryError } from "./summaryError";
 import { SQLiteStore } from "../dao/sqlite";
 import { RedisStore } from "../dao/redis";
 import { localRanking } from "./provider";
-import { ENV, PROFILE, provider } from "../configs/configProvider";
+import { ENV, PROFILE, ai } from "../configs/configProvider";
 import { KVRepository, type News } from "../dao/db";
 import { complete } from "./aiService";
 import { initTemplate, reducedTemplate } from "../templates/aiTemplates";
@@ -22,25 +22,13 @@ export const repository = new KVRepository(
     PROFILE,
 );
 
-export async function rank(
-    news: News[],
-    topics: string,
-    excluded: string,
-    limit: number,
-    model: string,
-    top = false,
-) {
+export async function rank(news: News[], topics: string, excluded: string, limit: number, top = false) {
     if (!news.length) return [];
     const size = Math.min(limit, news.length);
-    const selectedProvider = provider;
-    if (!selectedProvider) return localRanking(news, topics, excluded, size);
+    if (!ai) return localRanking(news, topics, excluded, size);
+    const { model } = ai;
     const template = top ? reducedTemplate : initTemplate;
-    const key = digest([
-        PROFILE,
-        template("", topics, excluded, size),
-        model,
-        news.map((n) => [n.id, n.title]),
-    ]);
+    const key = digest([PROFILE, template("", topics, excluded, size), news.map((n) => [n.id, n.title])]);
     const byId = new Map(news.map((item) => [item.id, item]));
     const schema = z
         .array(z.object({ id: articleId, keywords: z.array(z.string()) }))
@@ -51,15 +39,7 @@ export async function rank(
                 new Set(rows.map((n) => n.id)).size === rows.length && rows.every((n) => byId.has(n.id)),
         );
     const rows = await repository.workers.ranking(key, schema, async () => {
-        const result = await complete(
-            news,
-            topics,
-            excluded,
-            size,
-            selectedProvider(model),
-            template,
-            ENV.AI_TIMEOUT_MS,
-        );
+        const result = await complete(news, topics, excluded, size, model, template, ENV.AI_TIMEOUT_MS);
         return result.map(({ id, keywords }) => ({ id, keywords }));
     });
     return rows.flatMap(({ id, keywords }) => {

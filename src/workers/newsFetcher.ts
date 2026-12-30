@@ -8,16 +8,8 @@ import { selectFeed } from "./selection";
 
 export function feedPlan() {
     const window = dateWindow(CONFIG.data_period);
-    const { topics, exclude_topics, feeds, ai_model, max_articles } = CONFIG;
-    const fingerprint = digest([
-        window,
-        topics,
-        exclude_topics,
-        feeds,
-        ai_model,
-        max_articles,
-        `feed-v2${PROFILE}`,
-    ]);
+    const { topics, exclude_topics, feeds, max_articles } = CONFIG;
+    const fingerprint = digest([window, topics, exclude_topics, feeds, max_articles, `feed-v2${PROFILE}`]);
     return { window, fingerprint };
 }
 export async function processor(
@@ -36,15 +28,14 @@ export async function processor(
         cached,
         window,
         CONFIG.max_articles,
-        (candidates) =>
-            rank(candidates, TOPICS_JOINED, TOPICS_EXCLUDED, CONFIG.max_articles, CONFIG.ai_model),
+        (candidates) => rank(candidates, TOPICS_JOINED, TOPICS_EXCLUDED, CONFIG.max_articles),
     );
     if (selection.length) await repository.replace(selection, meta, fingerprint);
     return outcome;
 }
 
 export async function topIds(news: News[]) {
-    const selected = await rank(news, TOPICS_JOINED, TOPICS_EXCLUDED, 5, CONFIG.ai_model, true);
+    const selected = await rank(news, TOPICS_JOINED, TOPICS_EXCLUDED, 5, true);
     if (selected.length !== Math.min(news.length, 5)) throw new Error("Incomplete ranking");
     return selected.map((item) => item.id);
 }

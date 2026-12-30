@@ -27,7 +27,6 @@ test("checked-in exclusions are active and typos fail validation", async () => {
 
 test("environment validates credentials without echoing their contents", () => {
     const env = {
-        GROQ_API_KEY: "test",
         REDIS_URL: "rediss://default:example@example.org:6380/0",
     };
     expect(validateEnvironment(env, false).PORT).toBe(3000);

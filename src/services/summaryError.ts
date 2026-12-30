@@ -6,10 +6,10 @@ export class SummaryError extends Error {
     }
 }
 
-export async function recoverSummary(
-    primary: string,
-    fallback: string | undefined,
-    generate: (model: string) => Promise<string | undefined>,
+export async function recoverSummary<Model>(
+    primary: Model,
+    fallback: Model | undefined,
+    generate: (model: Model) => Promise<string | undefined>,
     pause = () => Bun.sleep(1000),
 ) {
     let model = primary;

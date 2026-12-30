@@ -195,6 +195,7 @@ test("text mode strips JSON fences and still rejects out-of-range article IDs", 
 
 test("incomplete settings cannot use a different service's credentials", () => {
     for (const provider of [
+        "groq",
         "openai",
         "anthropic",
         "google",
@@ -205,7 +206,10 @@ test("incomplete settings cannot use a different service's credentials", () => {
         "cohere",
     ]) {
         expect(() =>
-            validateEnvironment({ AI_PROVIDER: provider, AI_MODEL: "demo", GROQ_API_KEY: "secret" }, false),
+            validateEnvironment(
+                { AI_PROVIDER: provider, AI_MODEL: "demo", AWS_SECRET_ACCESS_KEY: "secret" },
+                false,
+            ),
         ).toThrow(/^Missing or invalid environment settings: AI_API_KEY$/);
     }
     expect(() => validateEnvironment({ AI_PROVIDER: "vertex", AI_MODEL: "demo" }, false)).toThrow(

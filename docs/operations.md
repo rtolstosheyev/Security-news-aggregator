@@ -8,7 +8,7 @@
 
 ## Provider selection
 
-Check the `ai` and `storage` fields of the `server.started` log. [Provider configuration](configuration.md#choose-an-ai-provider) lists native SDKs, gateway profiles, custom servers and local mode. The hosted release examples below assume a [native Redis connection](configuration.md#redis-connection). To keep hosted deployments from silently switching to local processing when credentials are removed, set `AI_PROVIDER=groq` and `STORAGE_PROVIDER=redis` explicitly when those are the intended services. SQLite needs a writable persistent directory across deploys.
+Check the `ai` and `storage` fields of the `server.started` log. [Provider configuration](configuration.md#choose-an-ai-provider) lists native SDKs, gateway profiles, custom servers and local mode. The hosted release examples below assume a [native Redis connection](configuration.md#redis-connection). To keep hosted deployments from silently switching to local processing when credentials are removed, set `AI_PROVIDER` and `STORAGE_PROVIDER` explicitly. For Groq, set `AI_PROVIDER=groq`, `AI_API_KEY` and `AI_MODEL`. Remove the old `ai_model` field from custom YAML files before starting the new version. SQLite needs a writable persistent directory across deploys.
 
 ## Render availability
 
@@ -82,7 +82,7 @@ curl -fsS http://localhost:3000/metrics
 - **Liveness** reports that Bun responds. **Readiness** reads the active store and requires at least one valid article. A cached feed may be ready while a refresh is failing.
 - **Metrics** show refresh outcome, queue depth, errors, rate limits and token totals for successful model calls. The endpoint returns JSON and omits article text, credentials and subscriber addresses. Counters reset on process restart. The stored `lastPublishedAt` survives restarts. It is null until a publication timestamp is available.
 - **Logs** are JSON events. Check `feed.failed` for failing hosts, `ranking.failed` for fallback, and `refresh.completed` for duration, outcome and count. The outcomes `startup_cache`, `cached` and `no_candidates` retain the existing selection. The outcome `recent` indicates a cold start without AI ranking.
-- **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from Redis on the next launch.
+- **Shutdown** stops new work on SIGTERM or SIGINT. The process allows up to 25 seconds for active work before terminating. Missing summaries are rebuilt from the configured store on the next launch.
 - **Image metadata** includes a commit SHA tag alongside the version or latest tag. BuildKit emits an SBOM and minimal provenance on publication. Use the pushed digest when identifying a release.
 
 Run `bun run check` for static checks, `bun run format` to apply formatting, and `bun run coverage` to inspect coverage of modules loaded by the tests. The browser test can use `CHROMIUM_CHANNEL=chrome bun run coverage` if Chrome is already installed.
@@ -128,17 +128,17 @@ Check `GET /api/summaries` for the failed row’s `reason` and match its ID to t
 
 A **Source** row is a cached publisher excerpt. Look for `summary.excerpt` in the logs. The `summary.rss` event identifies use of the feed description. An optional second model shares the retry budget with transient provider failures. The short 429 cooldown below is handled separately.
 
-## Groq daily quota
+## Provider quota and retries
 
 ![Recovery paths for feed ranking, AI Top 5 and summary retries](diagrams/recovery.svg)
 
 [Editable recovery diagram](diagrams/recovery.drawio)
 
-The [quota handler](../src/services/quota.ts) shares a cooldown across ranking and summaries. It accepts a delay in seconds or an HTTP date from Groq, adds a one-second margin and falls back to 60 seconds if the deadline is unusable. A summary can wait up to 90 seconds and retry once after a 429. Longer waits leave failed rows for manual retry. Feed ranking and AI Top 5 skip the wait.
+The [quota handler](../src/services/quota.ts) shares a cooldown across ranking and summaries. It accepts a delay in seconds or an HTTP date from the configured provider, adds a one-second margin and falls back to 60 seconds if the deadline is unusable. A summary can wait up to 90 seconds and retry once after a 429. Longer waits defer failed rows until their next retry time. Feed ranking and AI Top 5 skip the wait.
 
 Groq returned HTTP 429 at **100 of 100 requests per day (RPD)** for `qwen/qwen3.8-27b` in the test organization. This is an observed provider limit. Check [your Groq limits](https://console.groq.com/settings/limits) for the current model and plan. [Groq applies limits across the organization](https://console.groq.com/docs/rate-limits). Local, test and production processes using the same organization and model can consume the same quota even with separate Redis keys.
 
-A refresh that ranks the feed once and generates 20 new summaries takes about **21 requests** before retries. An uncached AI Top 5 ranking adds one more. Reusing saved summaries reduces this cost. The app's per-minute request limits are separate from Groq's daily budget.
+A refresh that ranks the feed once and generates 10 new summaries takes about **11 requests** before retries. An uncached AI Top 5 ranking adds one more. Reusing saved summaries reduces this cost. The app's per-minute request limits are separate from the provider's quota.
 
 1. Check the provider error for `RPD`. A 429 can also indicate a shorter request or token limit.
 2. Check `aiRetryAfterSeconds` at `/metrics`. This is the current process's cooldown, not the remaining daily allowance. The `aiCalls` counter includes only successful calls since startup. Restarting the process does not restore provider quota.
@@ -174,7 +174,7 @@ In another terminal run `curl -fsS http://localhost:3001/health`. The image cont
 | Login succeeds but push reports `permission_denied: read_package` | In the GitHub package settings, grant this repository **Write** under **Manage Actions access**. Retry publication. |
 | Render hook returns HTTP 400 | Check the environment-specific secret against the target service's full hook URL and review any image or ref parameters. Avoid printing the URL. |
 | Render accepts the hook but the rollout fails | Inspect Render logs for that deployment's start and finish window. Confirm the image digest, environment and first fatal exception. A single RSS parse warning can be recoverable. |
-| Retired model or unavailable ranking | Set `GROQ_MODEL` to a supported structured-output model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
+| Retired model or unavailable ranking | Set `AI_MODEL` to an available model and restart. Existing records can mask a failed refresh. Check article dates and logs. |
 | No articles | Check the SQLite path or Redis key, source availability, publication dates and [date boundaries](configuration.md#date-boundaries). Check whether the app started from cache. |
 | Summaries are slow or failed | Inspect `/api/summaries`. One article runs at a time. Check `aiRetryAfterSeconds` for the shared provider cooldown after HTTP 429. Summary calls can wait for up to 90 seconds and retry once. For longer waits, use Retry Summaries after the cooldown. Check provider quotas, Chromium startup and publisher access, then retry failed rows. |
 | Shared test data changed unexpectedly | Check all processes using the same Redis endpoint and key. Use separate local keys and avoid multiple writers. |

@@ -44,14 +44,14 @@ Use **Tab** to reach **Skip to articles** at the top of the page, then press **E
 
 </details>
 
-## Groq daily quota
+## Provider quota and retries
 
-Our test organization reached **100 requests per day (RPD)** for `qwen/qwen3.8-27b`. Your limit may differ. Feed ranking, uncached AI Top 5 requests and new summaries share the budget. Reading cached summaries, filtering rows and exporting to Excel use no AI requests.
+Feed ranking, uncached AI Top 5 requests and new summaries share the budget. Reading cached summaries, filtering rows and exporting to Excel use no AI requests.
 
-If AI features pause, check [the quota and retry guide](operations.md#groq-daily-quota) before retrying.
+If AI features pause, check [the quota and retry guide](operations.md#provider-quota-and-retries) before retrying.
 
 ## Upgrading an existing deployment
 
-1. [Validate the configuration](configuration.md#startup-check) before rebuilding. Rename `excluded_topics` to `exclude_topics` in older YAML files.
+1. [Validate the configuration](configuration.md#startup-check) before rebuilding. Set the [model and storage settings](configuration.md#environment) for each environment.
 2. Check [readiness and refresh outcomes](operations.md#monitor-the-running-process) after deployment. A ready instance can still be serving yesterday’s feed.
-3. If summaries stall, follow the [Groq recovery diagram](operations.md#groq-daily-quota). Saved summaries remain available during a cooldown.
+3. If summaries stall, follow the [provider recovery diagram](operations.md#provider-quota-and-retries). Saved summaries remain available during a cooldown.

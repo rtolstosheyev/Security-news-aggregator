@@ -88,7 +88,7 @@ data_period: today
 max_articles: 5
 ```
 
-When a model is enabled, ranking and new summaries share its quota. Filtering, reading saved summaries and exporting to Excel use no AI requests. See [quota and retry behavior](docs/operations.md#groq-daily-quota).
+When a model is enabled, ranking and new summaries share its quota. Filtering, reading saved summaries and exporting to Excel use no AI requests. See [quota and retry behavior](docs/operations.md#provider-quota-and-retries).
 
 ## Documentation
 

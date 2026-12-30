@@ -1,25 +1,23 @@
 import nodemailer from "nodemailer";
-import { repository } from "./newsService.ts";
-import type { News } from "../dao/db.ts";
-import { CONFIG } from "../configs/configProvider.ts";
+import { repository } from "./newsService";
+import { CONFIG, ENV } from "../configs/configProvider";
 
 const sendMail = async (to: string, subject: string, html: string) => {
+    if (!ENV.MAIL_HOST || !ENV.MAIL_USERNAME || !ENV.MAIL_PASSWORD) throw new Error("Missing mail settings");
     const transporter = nodemailer.createTransport({
-        service: Bun.env.MAIL_HOST,
+        service: ENV.MAIL_HOST,
         auth: {
-            user: Bun.env.MAIL_USERNAME,
-            pass: Bun.env.MAIL_PASSWORD,
+            user: ENV.MAIL_USERNAME,
+            pass: ENV.MAIL_PASSWORD,
         },
     });
 
-    const mailOptions = {
-        from: Bun.env.MAIL_USERNAME,
+    await transporter.sendMail({
+        from: ENV.MAIL_USERNAME,
         bcc: to,
-        subject: subject,
-        html: html,
-    };
-
-    await transporter.sendMail(mailOptions);
+        subject,
+        html,
+    });
 };
 
 export async function sendNews() {
@@ -27,7 +25,7 @@ export async function sendNews() {
     const to = CONFIG.email_notifications.subscribers.join(", ");
     const subject = "News Proposal";
     const html = news
-        .map((n: News) => {
+        .map((n) => {
             const summary = n.summary ? `<p>${Bun.escapeHTML(n.summary).replaceAll("\n", "<br>")}</p>` : "";
             return `<h1>${Bun.escapeHTML(n.title)}</h1>${summary}<p>${Bun.escapeHTML(n.url)}</p>`;
         })

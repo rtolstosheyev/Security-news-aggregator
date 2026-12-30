@@ -30,7 +30,9 @@ test("credentials are optional, partial configurations fail closed and Redis is 
     expect(modelProvider(empty)).toBeUndefined();
     const env = validateEnvironment(
         {
-            GROQ_API_KEY: "fixture",
+            AI_PROVIDER: "groq",
+            AI_MODEL: "fixture",
+            AI_API_KEY: "fixture",
             REDIS_URL: "redis://localhost:6379",
         },
         false,
@@ -86,7 +88,6 @@ for (const mode of ["foundry", "openai-compatible", "loopback"]) {
                 AI_PROVIDER: mode === "loopback" ? "openai-compatible" : mode,
                 AI_BASE_URL: `${base}/`,
                 AI_MODEL: "deployment",
-                GROQ_API_KEY: "unused",
                 ...(mode === "loopback" ? {} : { AI_API_KEY: "fixture" }),
                 AI_HEADERS_JSON: '{"X-Team":"security"}',
             },
@@ -193,7 +194,7 @@ test("the app can rank, summarize and reload a briefing without credentials or n
         import {ENV} from "./src/configs/configProvider";
         if(ENV.AI_PROVIDER!=="local"||ENV.STORAGE_PROVIDER!=="sqlite")throw Error("unexpected provider");
         const item=newsFactory({title:"Gateway security update",published:new Date(),keywords:[],url:"https://example.org/a",feedDescription:"The gateway vendor has released a security update for all affected products."});
-        const ranked=await rank([item],"Gateway","",1,"local");
+        const ranked=await rank([item],"Gateway","",1);
         const meta=await repository.replace(ranked,null,"fixture");
         await summarize(item,meta);
         const [saved]=await repository.find();
