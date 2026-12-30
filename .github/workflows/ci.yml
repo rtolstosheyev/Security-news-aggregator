@@ -55,6 +55,14 @@ jobs:
   verify:
     if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
+    services:
+      redis:
+        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports:
+          - 6379/tcp
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 2s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,6 +74,8 @@ jobs:
       - run: bun run check
       - run: bunx playwright install --with-deps --only-shell chromium
       - run: bun run coverage
+        env:
+          TEST_REDIS_PORT: ${{ job.services.redis.ports[6379] }}
       - name: Check Docker build
         if: github.event_name == 'pull_request'
         run: docker build .

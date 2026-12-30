@@ -3,6 +3,7 @@ import { log } from "../telemetry";
 // Ranking and summaries share the same provider account and quota.
 export class ProviderQuota {
     private until = 0;
+    persist?: (deadline: number) => Promise<void>;
 
     deferUntil(deadline: number) {
         this.until = Math.max(this.until, deadline);
@@ -32,6 +33,11 @@ export class ProviderQuota {
                 const deadline =
                     header && !Number.isFinite(seconds) ? Date.parse(header) : Date.now() + seconds * 1000;
                 this.deferUntil(deadline > Date.now() ? deadline + 1000 : Date.now() + 60000);
+                try {
+                    await this.persist?.(this.until);
+                } catch {
+                    log("quota.persistence_failed");
+                }
                 log("ai.limited", { retryAfterSeconds: this.remaining() });
                 if (!waitForShortReset || attempt > 0 || this.remaining() > 90) throw error;
             }

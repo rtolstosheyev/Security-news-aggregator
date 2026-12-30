@@ -19,7 +19,7 @@ Use Bun 1.5.0, a Groq API key and a writable Upstash Redis REST database. The ap
    cp -n .env.example .env
    ```
 
-2. Check the Redis key before starting. **Use a dedicated local key.** Refreshing the feed replaces the contents of that key. The example uses `news-local`. Without an override the application uses `news`.
+2. Check the Redis key before starting. **Use a dedicated local key.** The example uses `news-local`. The test service uses `news-test` and production defaults to `news-prd`. Each environment also uses related keys under its own prefix. See [Redis migration and rollback](docs/operations.md#redis-migration-and-rollback).
 
 3. Install dependencies, build the Tailwind stylesheet, install the browser and start Bun.
 

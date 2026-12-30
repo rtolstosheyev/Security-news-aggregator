@@ -6,7 +6,7 @@ const window = { start: new Date(2026, 0, 1), end: new Date(2026, 0, 8) };
 const story = (day: number) =>
     newsFactory({
         title: `Story ${day}`,
-        url: "https://example.org",
+        url: `https://example.org/${day}`,
         keywords: [],
         published: new Date(2026, 0, day),
     });

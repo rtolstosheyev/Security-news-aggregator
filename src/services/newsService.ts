@@ -1,3 +1,6 @@
+import { z } from "zod";
+import { digest, type Publication } from "../dao/persistence";
+import { articleId } from "../articleId";
 import { SummaryError } from "./summaryError";
 import { Redis } from "@upstash/redis";
 import { ENV } from "../configs/configProvider";
@@ -16,7 +19,7 @@ export const repository = new KVRepository(
     ENV.UPSTASH_REDIS_REST_KEY,
 );
 
-export function rank(
+export async function rank(
     news: News[],
     topics: string,
     excluded: string,
@@ -24,21 +27,35 @@ export function rank(
     model: string,
     top = false,
 ) {
-    return complete(
-        news,
-        topics,
-        excluded,
-        Math.min(limit, news.length),
-        model,
-        top ? reducedTemplate : initTemplate,
-    );
+    if (!news.length) return [];
+    const size = Math.min(limit, news.length);
+    const template = top ? reducedTemplate : initTemplate;
+    const key = digest([template("", topics, excluded, size), model, news.map((n) => [n.id, n.title])]);
+    const byId = new Map(news.map((item) => [item.id, item]));
+    const schema = z
+        .array(z.object({ id: articleId, keywords: z.array(z.string()) }))
+        .min(top ? size : 1)
+        .max(size)
+        .refine(
+            (rows) =>
+                new Set(rows.map((n) => n.id)).size === rows.length && rows.every((n) => byId.has(n.id)),
+        );
+    const rows = await repository.workers.ranking(key, schema, async () => {
+        const result = await complete(news, topics, excluded, size, model, template);
+        return result.map(({ id, keywords }) => ({ id, keywords }));
+    });
+    return rows.flatMap(({ id, keywords }) => {
+        const item = byId.get(id);
+        return item ? [{ ...item, keywords }] : [];
+    });
 }
 
-export async function summarize(article: News) {
+export async function summarize(article: News, meta?: Publication) {
     const summary = await summarizeArticle(article);
     if (summary) {
         try {
-            await repository.saveNews([{ ...article, summary, summaryEvidenceChecked: true }]);
+            if (!meta) throw new SummaryError("storage");
+            await repository.saveSummary(article, summary, meta);
         } catch {
             throw new SummaryError("storage");
         }

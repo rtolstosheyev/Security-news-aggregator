@@ -11,10 +11,13 @@ export async function selectFeed(
     rank: (candidates: News[]) => Promise<News[]>,
 ) {
     const byId = new Map<string, News>();
-    for (const article of [...fresh, ...cached]) {
+    for (const article of [...cached, ...fresh]) {
         if (article.published >= window.start && article.published < window.end) {
-            const description = byId.get(article.id)?.feedDescription;
-            byId.set(article.id, description ? { ...article, feedDescription: description } : article);
+            const previous = byId.get(article.id);
+            if (!previous) byId.set(article.id, article);
+            else if (article.published >= previous.published) {
+                byId.set(article.id, { ...previous, ...article });
+            }
         }
     }
     const candidates = [...byId.values()].sort((a, b) => b.published.getTime() - a.published.getTime());
